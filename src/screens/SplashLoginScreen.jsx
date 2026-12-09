@@ -20,8 +20,8 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
 
   useEffect(() => {
     const t1 = setTimeout(() => setLoaderWidth('100%'), 80);
-    const t2 = setTimeout(() => setSplashText('Verificando sessão do dispositivo...'), 900);
-    const t3 = setTimeout(() => setSplashDone(true), 1900);
+    const t2 = setTimeout(() => setSplashText('Verificando sessão do dispositivo...'), 850);
+    const t3 = setTimeout(() => setSplashDone(true), 1750);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -84,6 +84,27 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
     otpRefs.current[Math.min(pasted.length, 5)]?.focus();
   }
 
+  async function completeLogin(userPayload, contactLabel, authChannel) {
+    setLoading(true);
+    try {
+      const savedUser = await syncUserWithBackend(userPayload);
+      localStorage.setItem(
+        'auditaobra_session',
+        JSON.stringify({
+          name: savedUser.name || userPayload.name,
+          contact: contactLabel,
+          channel: authChannel,
+          loggedAt: new Date().toISOString(),
+        })
+      );
+      onLoginSuccess(savedUser);
+    } catch (err) {
+      setErrorMsg(err.message || 'Erro ao validar acesso.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleVerifyOtp() {
     const code = otpDigits.join('');
     if (code.length < 6) {
@@ -91,32 +112,29 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
     }
 
     setErrorMsg('');
-    setLoading(true);
     const finalName = name.trim() || 'Mariana Silva';
-
-    try {
-      const savedUser = await syncUserWithBackend({
+    await completeLogin(
+      {
         name: finalName,
         whatsapp: channel === 'whatsapp' ? phone : null,
         email: channel === 'email' ? email : null,
-      });
+      },
+      channel === 'whatsapp' ? phone : email,
+      channel
+    );
+  }
 
-      localStorage.setItem(
-        'auditaobra_session',
-        JSON.stringify({
-          name: savedUser.name || finalName,
-          contact: channel === 'whatsapp' ? phone : email,
-          channel,
-          loggedAt: new Date().toISOString(),
-        })
-      );
-
-      onLoginSuccess(savedUser);
-    } catch (err) {
-      setErrorMsg(err.message || 'Erro ao validar acesso.');
-    } finally {
-      setLoading(false);
-    }
+  async function handleDemoQuickLogin() {
+    setErrorMsg('');
+    await completeLogin(
+      {
+        name: name.trim() || 'Mariana Silva',
+        whatsapp: '(11) 98765-4321',
+        email: 'mariana@auditaobra.com.br',
+      },
+      '(11) 98765-4321',
+      'demo'
+    );
   }
 
   return (
@@ -135,7 +153,7 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
             </span>
           </div>
           <h1>AuditaObra</h1>
-          <p>Seu Copiloto de Obra & Imóvel</p>
+          <p>Seu Copiloto de Obra &amp; Imóvel</p>
         </div>
 
         <div className="splash-footer">
@@ -157,7 +175,7 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
           </div>
           <div>
             <h2>AuditaObra</h2>
-            <p>Seu Copiloto de Obra & Imóvel</p>
+            <p>Seu Copiloto de Obra &amp; Imóvel</p>
           </div>
         </div>
         <div className="security-banner">
@@ -250,6 +268,15 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
 
               <button type="button" className="btn-primary" onClick={handleSendOtp}>
                 Receber Código de Acesso <i className="fas fa-arrow-right"></i>
+              </button>
+
+              <button
+                type="button"
+                className="btn-demo-quick"
+                onClick={handleDemoQuickLogin}
+                disabled={loading}
+              >
+                <i className="fas fa-bolt"></i> Entrar Direto no Modo Demo (Fase 0)
               </button>
             </div>
           ) : (

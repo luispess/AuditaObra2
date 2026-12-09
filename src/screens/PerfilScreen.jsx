@@ -3,7 +3,15 @@ import '../styles/perfil.css';
 import BottomNav from '../components/BottomNav.jsx';
 import { syncUserWithBackend } from '../services/api.js';
 
-export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout }) {
+export default function PerfilScreen({
+  user,
+  auditRules,
+  onUpdateRules,
+  onUserUpdated,
+  activeAlertsCount,
+  onNavigate,
+  onLogout,
+}) {
   const savedExtra = JSON.parse(localStorage.getItem('auditaobra_profile') || '{}');
 
   const [name, setName] = useState(user?.name || savedExtra.name || 'Mariana Silva');
@@ -15,9 +23,6 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
   const [signature, setSignature] = useState(
     savedExtra.signature || `Atenciosamente, ${user?.name || 'Mariana Silva'} • AuditaObra`
   );
-  const [ruleScheduled, setRuleScheduled] = useState(savedExtra.rules?.scheduled !== false);
-  const [ruleDuplicate, setRuleDuplicate] = useState(savedExtra.rules?.duplicate !== false);
-  const [ruleCnpj, setRuleCnpj] = useState(savedExtra.rules?.cnpj !== false);
 
   const [toastVisible, setToastVisible] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,9 +46,9 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
       pixKey: pixKey.trim(),
       signature: signature.trim(),
       rules: {
-        scheduled: ruleScheduled,
-        duplicate: ruleDuplicate,
-        cnpj: ruleCnpj,
+        scheduled: auditRules.scheduled,
+        duplicate: auditRules.duplicate,
+        cnpj: auditRules.cnpj,
       },
       updatedAt: new Date().toISOString(),
     };
@@ -170,7 +175,7 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
         <section className="section-card">
           <div className="card-header">
             <i className="fas fa-wallet" style={{ background: 'var(--blue-light)', color: 'var(--blue)' }}></i>
-            <h3>Reembolso & Prestação de Contas</h3>
+            <h3>Reembolso &amp; Prestação de Contas</h3>
           </div>
 
           <div className="two-cols">
@@ -229,8 +234,8 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
             <label className="switch">
               <input
                 type="checkbox"
-                checked={ruleScheduled}
-                onChange={(e) => setRuleScheduled(e.target.checked)}
+                checked={auditRules.scheduled}
+                onChange={() => onUpdateRules((r) => ({ ...r, scheduled: !r.scheduled }))}
               />
               <span className="slider"></span>
             </label>
@@ -244,8 +249,8 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
             <label className="switch">
               <input
                 type="checkbox"
-                checked={ruleDuplicate}
-                onChange={(e) => setRuleDuplicate(e.target.checked)}
+                checked={auditRules.duplicate}
+                onChange={() => onUpdateRules((r) => ({ ...r, duplicate: !r.duplicate }))}
               />
               <span className="slider"></span>
             </label>
@@ -259,8 +264,8 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
             <label className="switch">
               <input
                 type="checkbox"
-                checked={ruleCnpj}
-                onChange={(e) => setRuleCnpj(e.target.checked)}
+                checked={auditRules.cnpj}
+                onChange={() => onUpdateRules((r) => ({ ...r, cnpj: !r.cnpj }))}
               />
               <span className="slider"></span>
             </label>
@@ -276,7 +281,7 @@ export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout
         </button>
       </main>
 
-      <BottomNav activeScreen="perfil" onNavigate={onNavigate} />
+      <BottomNav activeScreen="perfil" onNavigate={onNavigate} alertCount={activeAlertsCount} />
     </div>
   );
 }

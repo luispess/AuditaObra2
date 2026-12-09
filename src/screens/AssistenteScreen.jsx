@@ -1,15 +1,57 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../styles/assistente.css';
 import BottomNav from '../components/BottomNav.jsx';
+import { downloadTextFile } from '../services/api.js';
 
-export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
+export default function AssistenteScreen({
+  user,
+  projects,
+  selectedProjectId,
+  onSelectProject,
+  preset,
+  activeAlertsCount,
+  onNavigate,
+  onOpenModal,
+}) {
+  const activeProject = projects.find((p) => p.id === selectedProjectId) || projects[0];
+  const clientName = activeProject?.client_name || 'Sr. Cláudio';
+
   const [template, setTemplate] = useState('t1');
   const [tone, setTone] = useState('Formal');
+  const [customDraft, setCustomDraft] = useState('');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [showProjectSwitcher, setShowProjectSwitcher] = useState(false);
+
+  const [translateTerms, setTranslateTerms] = useState(true);
+  const [includeSignature, setIncludeSignature] = useState(true);
+
   const [selectedReceipts, setSelectedReceipts] = useState({
     r1: true,
     r2: true,
     r3: false,
   });
+
+  const [historyList, setHistoryList] = useState([
+    {
+      title: '05/12 • Prestação de Contas enviada p/ Sr. Cláudio',
+      sub: 'Via WhatsApp • 8 recibos anexados',
+      badge: 'Enviado ✓',
+      badgeClass: 'badge-green',
+    },
+    {
+      title: '03/12 • Cobrança de NF-e enviada p/ Souza Elétrica',
+      sub: 'Solicitação de nota válida',
+      badge: 'Aguardando ⏳',
+      badgeClass: 'badge-orange',
+    },
+  ]);
+
+  useEffect(() => {
+    if (!preset) return;
+    if (preset.projectId) onSelectProject(preset.projectId);
+    if (preset.template) setTemplate(preset.template);
+    setCustomDraft(preset.customDraft || '');
+  }, [preset]);
 
   const totalSelected =
     (selectedReceipts.r1 ? 1240 : 0) +
@@ -17,40 +59,72 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
     (selectedReceipts.r3 ? 320 : 0);
 
   function getPreviewText() {
-    const sig = user?.pix_key ? `\nChave PIX p/ reembolso: ${user.pix_key}` : '';
+    if (customDraft) return customDraft;
+
+    const savedProfile = JSON.parse(localStorage.getItem('auditaobra_profile') || '{}');
+    const sigLines = [];
+    if (includeSignature) {
+      if (user?.pix_key) sigLines.push(`Chave PIX p/ reembolso: ${user.pix_key}`);
+      if (savedProfile.signature) sigLines.push(savedProfile.signature);
+    }
+    const sig = sigLines.length > 0 ? `\n\n${sigLines.join('\n')}` : '';
+
     const greeting =
       tone === 'Formal'
-        ? 'Olá Sr. Cláudio, segue o resumo auditado da Obra Apto 102 (01/12 a 05/12):'
+        ? `Olá ${clientName}, segue o resumo auditado da ${activeProject.title}:`
         : tone === 'Amigável'
-        ? 'Oi Sr. Cláudio! Tudo bem? Separei aqui a prestação de contas da Obra Apto 102:'
-        : 'Sr. Cláudio, encaminhamos abaixo o fechamento financeiro auditado da Obra Apto 102:';
+        ? `Oi ${clientName}! Tudo bem? Separei aqui a prestação de contas da ${activeProject.title}:`
+        : `${clientName}, encaminhamos abaixo o fechamento financeiro auditado da ${activeProject.title}:`;
 
     if (template === 't2') {
       return `${greeting}\n\n• Reembolso de materiais e serviços aprovados: R$ ${totalSelected.toLocaleString(
         'pt-BR',
         { minimumFractionDigits: 2 }
-      )}${sig}\n\nTodos os comprovantes auditados estão anexados.`;
+      )}\n\nTodos os comprovantes auditados estão anexados.${sig}`;
     }
     if (template === 't3') {
-      return `Olá Souza Elétrica, identificamos na auditoria do recibo de R$ 320,00 que o CNPJ consta como inapto/baixado. Solicitamos o envio da NF-e válida para liberação do pagamento.`;
+      return `Olá Souza Elétrica, identificamos na auditoria do recibo de R$ 320,00 (${activeProject.title}) que o CNPJ consta como inapto/baixado. Solicitamos o envio da NF-e válida para liberação do pagamento.${sig}`;
     }
     if (template === 't4') {
       return `${greeting}\n\n• Etapas concluídas: Hidráulica, Elétrica e Pintura\n• Investimento auditado: R$ ${totalSelected.toLocaleString(
         'pt-BR',
         { minimumFractionDigits: 2 }
-      )}\n• Índice de integridade fiscal: 100% verificado.`;
+      )}\n• Índice de integridade fiscal: 100% verificado.${sig}`;
     }
 
     const lines = [];
-    if (selectedReceipts.r1)
-      lines.push('• Material Hidráulico e Elétrico (Depósito Central): R$ 1.240,00');
-    if (selectedReceipts.r2) lines.push('• Pintura e Acabamento (Roberto Pintor): R$ 850,00');
-    if (selectedReceipts.r3) lines.push('• Serviços Elétricos (Souza Elétrica): R$ 320,00');
+    if (selectedReceipts.r1) {
+      lines.push(
+        translateTerms
+          ? '• Tubos, conexões e cabos elétricos (Depósito Central): R$ 1.240,00'
+          : '• NF-e #8249 NCM 3917/8544 (Depósito Central): R$ 1.240,00'
+      );
+    }
+    if (selectedReceipts.r2) {
+      lines.push('• Pintura e Acabamento (Roberto Pintor): R$ 850,00');
+    }
+    if (selectedReceipts.r3) {
+      lines.push('• Serviços Elétricos (Souza Elétrica): R$ 320,00');
+    }
 
     return `${greeting}\n\n${lines.join('\n')}\n\nTotal aprovado: R$ ${totalSelected.toLocaleString(
       'pt-BR',
       { minimumFractionDigits: 2 }
     )}. Todos os comprovantes fiscais estão anexados.${sig}`;
+  }
+
+  function handleRunAiCommand(e) {
+    e?.preventDefault();
+    if (!aiPrompt.trim()) return;
+    const cmd = aiPrompt.trim();
+    setCustomDraft(
+      `Olá ${clientName}, conforme solicitado ("${cmd}"), segue atualização da ${activeProject.title}: valor auditado de R$ ${totalSelected.toLocaleString(
+        'pt-BR',
+        { minimumFractionDigits: 2 }
+      )} com comprovantes conferidos pelo Copiloto AuditaObra.`
+    );
+    setAiPrompt('');
+    onOpenModal('Texto Adaptado pela IA ✨', 'A prévia acima foi atualizada conforme o seu comando.');
   }
 
   function handleCopyText() {
@@ -59,8 +133,38 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
   }
 
   function handleSendWhatsapp() {
-    const encoded = encodeURIComponent(getPreviewText());
-    window.open(`https://wa.me/?text=${encoded}`, '_blank');
+    const text = getPreviewText();
+    setHistoryList((prev) => [
+      {
+        title: `Agora • Enviado p/ ${clientName} (${activeProject.title})`,
+        sub: 'Disparado via WhatsApp • Auditado IA',
+        badge: 'Enviado ✓',
+        badgeClass: 'badge-green',
+      },
+      ...prev,
+    ]);
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  }
+
+  function handleExportDocument() {
+    downloadTextFile(
+      `Prestacao_Contas_${activeProject.title.replace(/\s+/g, '_')}.txt`,
+      getPreviewText()
+    );
+    onOpenModal('Documento Exportado! 📄', 'Prestação de contas salva no seu dispositivo.');
+  }
+
+  function handleSaveDraft() {
+    setHistoryList((prev) => [
+      {
+        title: `Agora • Rascunho salvo (${activeProject.title})`,
+        sub: `Destinatário: ${clientName}`,
+        badge: 'Rascunho 📝',
+        badgeClass: 'badge-orange',
+      },
+      ...prev,
+    ]);
+    onOpenModal('Rascunho Salvo! 💾', 'Seu texto foi salvo no histórico abaixo.');
   }
 
   return (
@@ -71,16 +175,15 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
         </button>
         <div className="header-title-area">
           <h2>Assistente de Escrita IA 🪄✨</h2>
-          <p>Especialista Imobiliário & Obras • Conectado aos seus recibos</p>
+          <p>Especialista Imobiliário &amp; Obras • Conectado aos seus recibos</p>
         </div>
         <button
           type="button"
           className="icon-btn"
-          onClick={() =>
-            onOpenModal('Assistente IA', 'Gera textos de prestação de contas e cobrança a partir dos recibos auditados.')
-          }
+          onClick={() => onNavigate('recibo')}
+          title="Ver Recibos"
         >
-          <i className="fas fa-robot"></i>
+          <i className="fas fa-file-invoice"></i>
         </button>
       </header>
 
@@ -88,17 +191,50 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
         {/* Projeto Ativo */}
         <div className="project-active">
           <div>
-            <h3>Projeto Ativo: Obra Apto 102 • Sr. Cláudio</h3>
-            <p>(8 recibos auditados • R$ 12.450,00)</p>
+            <h3>
+              Projeto Ativo: {activeProject.title} • {clientName}
+            </h3>
+            <p>
+              ({activeProject.receiptCount || 8} recibos auditados • R${' '}
+              {Number(activeProject.spent || 12450).toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+              })}
+              )
+            </p>
           </div>
           <button
             type="button"
             className="btn-swap"
-            onClick={() => onOpenModal('Trocar Projeto', 'Selecione outro projeto para gerar documentos.')}
+            onClick={() => setShowProjectSwitcher(!showProjectSwitcher)}
           >
             Trocar <i className="fas fa-exchange-alt"></i>
           </button>
         </div>
+
+        {showProjectSwitcher && (
+          <div className="card" style={{ padding: '10px 12px', marginBottom: '14px' }}>
+            <p style={{ fontSize: '10px', fontWeight: 600, marginBottom: '8px' }}>
+              Selecione o projeto ativo:
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {projects.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`tone-tag ${p.id === activeProject.id ? 'active' : ''}`}
+                  style={{ padding: '6px 10px', fontSize: '10px' }}
+                  onClick={() => {
+                    onSelectProject(p.id);
+                    setCustomDraft('');
+                    setShowProjectSwitcher(false);
+                  }}
+                >
+                  {p.title} ({p.client_name || 'Cliente'})
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Templates */}
         <div className="section-title">Templates Inteligentes do Nicho ⚡</div>
@@ -108,32 +244,44 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
 
         <div className="templates-grid">
           <div
-            className={`template-card t1 ${template === 't1' ? 'active' : ''}`}
-            onClick={() => setTemplate('t1')}
+            className={`template-card t1 ${template === 't1' && !customDraft ? 'active' : ''}`}
+            onClick={() => {
+              setTemplate('t1');
+              setCustomDraft('');
+            }}
           >
             <i className="fas fa-file-invoice-dollar"></i>
             <h4>Prestação de Contas p/ Cliente</h4>
             <p>Resumo financeiro e notas anexas</p>
           </div>
           <div
-            className={`template-card t2 ${template === 't2' ? 'active' : ''}`}
-            onClick={() => setTemplate('t2')}
+            className={`template-card t2 ${template === 't2' && !customDraft ? 'active' : ''}`}
+            onClick={() => {
+              setTemplate('t2');
+              setCustomDraft('');
+            }}
           >
             <i className="fas fa-envelope-open-text"></i>
             <h4>Cobrança Amigável de Reembolso</h4>
             <p>Notificação elegante de gastos</p>
           </div>
           <div
-            className={`template-card t3 ${template === 't3' ? 'active' : ''}`}
-            onClick={() => setTemplate('t3')}
+            className={`template-card t3 ${template === 't3' && !customDraft ? 'active' : ''}`}
+            onClick={() => {
+              setTemplate('t3');
+              setCustomDraft('');
+            }}
           >
             <i className="fas fa-file-alt"></i>
             <h4>Notificar Prestador (PIX/Nota)</h4>
             <p>Solicitar nota ou PIX correto</p>
           </div>
           <div
-            className={`template-card t4 ${template === 't4' ? 'active' : ''}`}
-            onClick={() => setTemplate('t4')}
+            className={`template-card t4 ${template === 't4' && !customDraft ? 'active' : ''}`}
+            onClick={() => {
+              setTemplate('t4');
+              setCustomDraft('');
+            }}
           >
             <i className="fas fa-chart-line"></i>
             <h4>Relatório Semanal de Obra</h4>
@@ -152,8 +300,8 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
             <div className="doc-user">
               <div className="doc-avatar">👨🏻‍💼</div>
               <div className="doc-user-info">
-                <h4>Sr. Cláudio</h4>
-                <p>Para: Sr. Cláudio (Cliente)</p>
+                <h4>{clientName}</h4>
+                <p>Para: {clientName} (Cliente)</p>
               </div>
             </div>
             <div className="tone-tags">
@@ -162,7 +310,10 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
                   key={t}
                   type="button"
                   className={`tone-tag ${tone === t ? 'active' : ''}`}
-                  onClick={() => setTone(t)}
+                  onClick={() => {
+                    setTone(t);
+                    setCustomDraft('');
+                  }}
                 >
                   {t}
                 </button>
@@ -173,56 +324,55 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
           <div className="preview-box">{getPreviewText()}</div>
 
           <div className="attachments">
-            <div className="attachment-pill">
+            <div className="attachment-pill" onClick={() => onNavigate('recibo')} style={{ cursor: 'pointer' }}>
               <i className="fas fa-paperclip"></i> NF-e #8249_DepositoCentral.pdf
             </div>
-            <div className="attachment-pill">
+            <div className="attachment-pill" onClick={() => onNavigate('recibo')} style={{ cursor: 'pointer' }}>
               <i className="fas fa-paperclip"></i> Comprovante_PIX_Roberto.pdf
             </div>
           </div>
 
           <div className="doc-actions">
             <button type="button" className="btn-doc primary" onClick={handleSendWhatsapp}>
-              <i className="fab fa-whatsapp"></i> Enviar no WhatsApp
+              <i className="fab fa-whatsapp"></i> WhatsApp
             </button>
-            <button
-              type="button"
-              className="btn-doc secondary"
-              onClick={() => onOpenModal('Exportando PDF', 'Gerando PDF formatado da prestação de contas.')}
-            >
-              <i className="fas fa-download"></i> PDF
+            <button type="button" className="btn-doc secondary" onClick={handleExportDocument}>
+              <i className="fas fa-download"></i> Arquivo
             </button>
             <button type="button" className="btn-doc secondary" onClick={handleCopyText}>
-              <i className="fas fa-copy"></i> Texto
+              <i className="fas fa-copy"></i> Copiar
             </button>
           </div>
         </div>
 
-        {/* Input Chat */}
+        {/* Input Chat Funcional */}
         <div className="section-title">Peça algo à IA ou envie um áudio 🎙️</div>
-        <div className="chat-input-wrapper">
+        <form className="chat-input-wrapper" onSubmit={handleRunAiCommand}>
           <div className="chat-input">
             <i className="fas fa-microphone"></i>
-            <input type="text" placeholder='Peça algo (ex: "Cobrar nota da Souza Elétrica")...' />
+            <input
+              type="text"
+              placeholder='Peça algo (ex: "Cobrar nota da Souza Elétrica")...'
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+            />
           </div>
-          <button
-            type="button"
-            className="btn-send-circle"
-            onClick={() => onOpenModal('Processando IA', 'A IA está adaptando o texto conforme seu pedido...')}
-          >
+          <button type="submit" className="btn-send-circle">
             <i className="fas fa-play"></i>
           </button>
-        </div>
+        </form>
         <div
           className="audio-link"
-          onClick={() => onOpenModal('Gravando Áudio', 'Fale o comando para gerar a mensagem automaticamente.')}
+          onClick={() =>
+            onOpenModal('Gravando Áudio 🎙️', 'Fale o comando para gerar a mensagem automaticamente.')
+          }
         >
           <i className="fas fa-microphone"></i> Gravar Áudio
         </div>
 
         {/* Seletor Granular */}
         <div className="section-title">
-          Seletor Granular de Recibos & Itens <i className="fas fa-list text-light"></i>
+          Seletor Granular de Recibos &amp; Itens <i className="fas fa-list text-light"></i>
         </div>
         <p style={{ fontSize: '9px', color: 'var(--text-light)', marginBottom: '10px' }}>
           Marque quais comprovantes entram no documento
@@ -235,7 +385,10 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
               <input
                 type="checkbox"
                 checked={!selectedReceipts.r3}
-                onChange={(e) => setSelectedReceipts((p) => ({ ...p, r3: !e.target.checked }))}
+                onChange={(e) => {
+                  setCustomDraft('');
+                  setSelectedReceipts((p) => ({ ...p, r3: !e.target.checked }));
+                }}
               />
               <span className="slider"></span>
             </label>
@@ -245,7 +398,10 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
             <div className="receipt-left">
               <div
                 className={`checkbox-custom ${selectedReceipts.r1 ? 'checked' : ''}`}
-                onClick={() => setSelectedReceipts((p) => ({ ...p, r1: !p.r1 }))}
+                onClick={() => {
+                  setCustomDraft('');
+                  setSelectedReceipts((p) => ({ ...p, r1: !p.r1 }));
+                }}
               >
                 {selectedReceipts.r1 && <i className="fas fa-check"></i>}
               </div>
@@ -261,7 +417,10 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
             <div className="receipt-left">
               <div
                 className={`checkbox-custom ${selectedReceipts.r2 ? 'checked' : ''}`}
-                onClick={() => setSelectedReceipts((p) => ({ ...p, r2: !p.r2 }))}
+                onClick={() => {
+                  setCustomDraft('');
+                  setSelectedReceipts((p) => ({ ...p, r2: !p.r2 }));
+                }}
               >
                 {selectedReceipts.r2 && <i className="fas fa-check"></i>}
               </div>
@@ -277,7 +436,10 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
             <div className="receipt-left">
               <div
                 className={`checkbox-custom ${selectedReceipts.r3 ? 'checked' : ''}`}
-                onClick={() => setSelectedReceipts((p) => ({ ...p, r3: !p.r3 }))}
+                onClick={() => {
+                  setCustomDraft('');
+                  setSelectedReceipts((p) => ({ ...p, r3: !p.r3 }));
+                }}
               >
                 {selectedReceipts.r3 && <i className="fas fa-check"></i>}
               </div>
@@ -292,20 +454,34 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
 
         {/* Personalização */}
         <div className="section-title">
-          Personalização, Tradução & Assinatura <i className="fas fa-cog text-light"></i>
+          Personalização, Tradução &amp; Assinatura <i className="fas fa-cog text-light"></i>
         </div>
         <div className="card" style={{ padding: '10px 15px' }}>
           <div className="toggle-row">
             <span>Traduzir códigos técnicos p/ linguagem simples</span>
             <label className="switch">
-              <input type="checkbox" defaultChecked />
+              <input
+                type="checkbox"
+                checked={translateTerms}
+                onChange={(e) => {
+                  setCustomDraft('');
+                  setTranslateTerms(e.target.checked);
+                }}
+              />
               <span className="slider"></span>
             </label>
           </div>
           <div className="toggle-row">
             <span>Incluir assinatura e dados PIX p/ reembolso</span>
             <label className="switch">
-              <input type="checkbox" defaultChecked />
+              <input
+                type="checkbox"
+                checked={includeSignature}
+                onChange={(e) => {
+                  setCustomDraft('');
+                  setIncludeSignature(e.target.checked);
+                }}
+              />
               <span className="slider"></span>
             </label>
           </div>
@@ -325,14 +501,23 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
             <button
               type="button"
               className="btn-channel"
-              onClick={() => onOpenModal('E-mail', 'Abrindo cliente de e-mail...')}
+              onClick={() =>
+                window.open(
+                  `mailto:?subject=${encodeURIComponent(
+                    `Prestação de Contas - ${activeProject.title}`
+                  )}&body=${encodeURIComponent(getPreviewText())}`,
+                  '_blank'
+                )
+              }
             >
               <i className="fas fa-envelope"></i> Enviar por E-mail
             </button>
             <button
               type="button"
               className="btn-channel"
-              onClick={() => onOpenModal('Lembrete', 'Lembrete agendado para daqui a 48h.')}
+              onClick={() =>
+                onOpenModal('Lembrete Agendado ⏰', 'O Copiloto lembrará você em 48h caso o cliente não responda.')
+              }
             >
               <i className="far fa-clock"></i> Agendar Lembrete (48h)
             </button>
@@ -340,7 +525,7 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
               type="button"
               className="btn-channel"
               style={{ minWidth: '100%' }}
-              onClick={() => onOpenModal('Rascunho Salvo', 'Documento salvo nos rascunhos.')}
+              onClick={handleSaveDraft}
             >
               <i className="far fa-save"></i> Salvar Rascunho
             </button>
@@ -349,23 +534,18 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
 
         {/* Histórico */}
         <div className="section-title">
-          Histórico de Comunicações & Rascunhos <i className="far fa-clock text-light"></i>
+          Histórico de Comunicações &amp; Rascunhos <i className="far fa-clock text-light"></i>
         </div>
         <div className="card" style={{ padding: '5px 15px' }}>
-          <div className="history-item">
-            <div className="history-info">
-              <h4>05/12 • Prestação de Contas enviada p/ Sr. Cláudio</h4>
-              <p>Via WhatsApp • 8 recibos anexados</p>
+          {historyList.map((item, idx) => (
+            <div key={idx} className="history-item">
+              <div className="history-info">
+                <h4>{item.title}</h4>
+                <p>{item.sub}</p>
+              </div>
+              <span className={`history-badge ${item.badgeClass}`}>{item.badge}</span>
             </div>
-            <span className="history-badge badge-green">Enviado ✓</span>
-          </div>
-          <div className="history-item">
-            <div className="history-info">
-              <h4>03/12 • Cobrança de NF-e enviada p/ Souza Elétrica</h4>
-              <p>Solicitação de nota válida</p>
-            </div>
-            <span className="history-badge badge-orange">Aguardando ⏳</span>
-          </div>
+          ))}
         </div>
 
         <div className="chat-bubble">
@@ -378,7 +558,7 @@ export default function AssistenteScreen({ user, onNavigate, onOpenModal }) {
         </div>
       </div>
 
-      <BottomNav activeScreen="assistente" onNavigate={onNavigate} />
+      <BottomNav activeScreen="assistente" onNavigate={onNavigate} alertCount={activeAlertsCount} />
     </div>
   );
 }

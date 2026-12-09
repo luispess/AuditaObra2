@@ -9,7 +9,7 @@
 
 .screen-recibo .detail-header {
   background: white;
-  padding: 36px 20px 14px;
+  padding: 24px 14px 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -182,4 +182,33 @@
 .screen-recibo .budget-badge {
   display: inline-block; background: var(--bg-color); padding: 4px 8px; border-radius: 6px;
   font-size: 9px; font-weight: 600; color: var(--text-dark); border: 1px solid #E2E8F0;
+}
+
+.screen-recibo .receipt-switcher {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+  scrollbar-width: none;
+}
+.screen-recibo .receipt-switcher::-webkit-scrollbar {
+  display: none;
+}
+.screen-recibo .rec-pill {
+  padding: 6px 10px;
+  border-radius: 16px;
+  border: 1px solid #E2E8F0;
+  background: white;
+  color: var(--text-dark);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.screen-recibo .rec-pill.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
 }

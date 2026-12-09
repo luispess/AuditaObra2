@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function BottomNav({ activeScreen, onNavigate, alertCount = 3 }) {
+export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) {
   return (
     <nav className="bottom-nav">
       <button

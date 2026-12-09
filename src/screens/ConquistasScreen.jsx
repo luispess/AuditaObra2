@@ -1,9 +1,60 @@
 import React from 'react';
 import '../styles/conquistas.css';
 import BottomNav from '../components/BottomNav.jsx';
+import { downloadTextFile } from '../services/api.js';
 
-export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
+function MascoteAuditaObra() {
+  return (
+    <svg
+      width="56"
+      height="56"
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Mascote AuditaObra"
+    >
+      <rect x="8" y="14" width="48" height="40" rx="16" fill="#6C5CE7" />
+      <rect x="13" y="20" width="38" height="24" rx="10" fill="#FFFFFF" />
+      <circle cx="24" cy="31" r="4" fill="#00B894" />
+      <circle cx="40" cy="31" r="4" fill="#00B894" />
+      <path
+        d="M25 38C27.5 40.5 36.5 40.5 39 38"
+        stroke="#6C5CE7"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <rect x="29" y="6" width="6" height="8" rx="3" fill="#00B894" />
+      <circle cx="32" cy="5" r="4" fill="#55EFC4" />
+      <circle cx="52" cy="50" r="10" fill="#00B894" stroke="#FFFFFF" strokeWidth="2.5" />
+      <path
+        d="M48 50L51 53L56 47.5"
+        stroke="#FFFFFF"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export default function ConquistasScreen({
+  user,
+  savedSavings,
+  activeAlertsCount,
+  onNavigate,
+  onOpenModal,
+}) {
   const userName = user?.name || 'Mariana Silva';
+  const firstName = userName.trim().split(' ')[0].toUpperCase().replace(/[^A-Z0-9]/g, '') || 'AUDITA';
+  const referralCode = `${firstName}-AUDITIA`;
+
+  function handleDownloadBadge() {
+    downloadTextFile(
+      'Selo_Operacao_Auditada_IA.txt',
+      `SELO DIGITAL OFICIAL: OPERAÇÃO AUDITADA POR IA - AUDITAOBRA\nProfissional: ${userName}\nScore de Integridade: 96% (Nível 4)\nValidado em: ${new Date().toLocaleDateString('pt-BR')}`
+    );
+    onOpenModal('Selo Baixado! 🏅', 'Seu certificado digital "Operação Auditada IA" foi salvo.');
+  }
 
   return (
     <div className="screen-conquistas">
@@ -14,8 +65,8 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         <div className="header-title-area">
           <h2>Minhas Conquistas 🏆</h2>
         </div>
-        <button type="button" className="icon-btn" onClick={() => onNavigate('perfil')}>
-          <i className="fas fa-ellipsis-h"></i>
+        <button type="button" className="icon-btn" onClick={() => onNavigate('perfil')} title="Editar Perfil">
+          <i className="fas fa-user-cog"></i>
         </button>
       </header>
 
@@ -49,11 +100,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
               <small>Nível 4 • Mestre dos Recibos 🥇</small>
             </div>
           </div>
-          <img
-            src="https://cdn-icons-png.flaticon.com/512/4712/4712035.png"
-            style={{ width: '56px', height: '56px', objectFit: 'contain', opacity: 0.9 }}
-            alt="Mascote"
-          />
+          <MascoteAuditaObra />
         </div>
 
         {/* Level Card */}
@@ -78,7 +125,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
             <div className="stat-box">
               <i className="fas fa-shield-alt"></i>
               <div>
-                <h4>R$ 1.150</h4>
+                <h4>R$ {savedSavings.toLocaleString('pt-BR')}</h4>
                 <p>Economizados</p>
               </div>
             </div>
@@ -95,7 +142,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         {/* Desafios da Semana */}
         <div className="section-title">Desafios da Semana (Ganha XP) ⚡</div>
 
-        <div className="challenge-card">
+        <div className="challenge-card" onClick={() => onNavigate('auditar')} style={{ cursor: 'pointer' }}>
           <div className="challenge-header">
             <div className="challenge-title">
               <span style={{ fontSize: '16px' }}>🕵️</span>
@@ -114,7 +161,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
           </div>
         </div>
 
-        <div className="challenge-card">
+        <div className="challenge-card" onClick={() => onNavigate('recibo')} style={{ cursor: 'pointer' }}>
           <div className="challenge-header">
             <div className="challenge-title">
               <span style={{ fontSize: '16px' }}>📄</span>
@@ -133,7 +180,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
           </div>
         </div>
 
-        <div className="challenge-card">
+        <div className="challenge-card" onClick={() => onNavigate('assistente')} style={{ cursor: 'pointer' }}>
           <div className="challenge-header">
             <div className="challenge-title">
               <span style={{ fontSize: '16px' }}>✍️</span>
@@ -153,7 +200,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         </div>
 
         {/* Medalhas */}
-        <div className="section-title">Medalhas & Emblemas Conquistados (8/12) 🏅</div>
+        <div className="section-title">Medalhas &amp; Emblemas Conquistados (8/12) 🏅</div>
 
         <div className="badges-grid">
           <div className="badge-item">
@@ -207,7 +254,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         </div>
 
         {/* Recompensas */}
-        <div className="section-title">Recompensas & Benefícios 🎁</div>
+        <div className="section-title">Recompensas &amp; Benefícios 🎁</div>
 
         <div className="reward-card r1">
           <div className="reward-header">
@@ -247,7 +294,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
             <button
               type="button"
               className="btn-download"
-              onClick={() => onOpenModal('Download', 'Baixando selo em alta resolução...')}
+              onClick={handleDownloadBadge}
             >
               Baixar Selo <i className="fas fa-download"></i>
             </button>
@@ -304,9 +351,14 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
           <button
             type="button"
             className="btn-view-full"
-            onClick={() => onOpenModal('Ranking Completo', 'Abrindo lista com todos os profissionais...')}
+            onClick={() =>
+              onOpenModal(
+                'Liga Ouro • Top 3 Região 🏆',
+                'Você está entre os 5% mais organizados da categoria Obras & Imóveis!'
+              )
+            }
           >
-            Ver Ranking Completo & Ligas <i className="fas fa-arrow-right"></i>
+            Ver Ranking Completo &amp; Ligas <i className="fas fa-arrow-right"></i>
           </button>
         </div>
 
@@ -353,12 +405,12 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
           </p>
 
           <div className="code-box">
-            <span>Código: MARIANA-AUDITIA</span>
+            <span>Código: {referralCode}</span>
             <button
               type="button"
               onClick={() => {
-                navigator.clipboard?.writeText('MARIANA-AUDITIA');
-                onOpenModal('Copiado!', 'Código copiado para a área de transferência.');
+                navigator.clipboard?.writeText(referralCode);
+                onOpenModal('Copiado!', `Código ${referralCode} copiado para a área de transferência.`);
               }}
             >
               Copiar <i className="far fa-copy"></i>
@@ -371,7 +423,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
             onClick={() =>
               window.open(
                 `https://wa.me/?text=${encodeURIComponent(
-                  'Conheça o AuditaObra! Use meu código MARIANA-AUDITIA e ganhe 15% de desconto.'
+                  `Conheça o AuditaObra! Use meu código ${referralCode} e ganhe 15% de desconto.`
                 )}`,
                 '_blank'
               )
@@ -402,7 +454,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         </div>
 
         {/* Chat Bubble IA */}
-        <div className="chat-bubble">
+        <div className="chat-bubble" onClick={() => onNavigate('auditar')} style={{ cursor: 'pointer' }}>
           <div className="avatar">
             <i className="fas fa-robot"></i>
           </div>
@@ -412,7 +464,7 @@ export default function ConquistasScreen({ user, onNavigate, onOpenModal }) {
         </div>
       </div>
 
-      <BottomNav activeScreen="conquistas" onNavigate={onNavigate} />
+      <BottomNav activeScreen="conquistas" onNavigate={onNavigate} alertCount={activeAlertsCount} />
     </div>
   );
 }

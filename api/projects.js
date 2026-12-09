@@ -1,13 +1,14 @@
-import { neon } from '@neondatabase/serverless';
+import { getSql, ensureSchema } from './_db.js';
 
 export default async function handler(req, res) {
-  if (!process.env.DATABASE_URL) {
+  const sql = getSql();
+  if (!sql) {
     return res.status(500).json({ error: 'DATABASE_URL não configurada.' });
   }
 
-  const sql = neon(process.env.DATABASE_URL);
-
   try {
+    await ensureSchema(sql);
+
     if (req.method === 'GET') {
       const { user_id } = req.query;
       if (!user_id) return res.status(400).json({ error: 'user_id obrigatório.' });

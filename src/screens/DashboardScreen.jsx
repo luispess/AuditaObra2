@@ -1,46 +1,72 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import '../styles/dashboard.css';
 import BottomNav from '../components/BottomNav.jsx';
-import { fetchProjects, createProject } from '../services/api.js';
+import { createProject, downloadTextFile } from '../services/api.js';
 
-export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
-  const [dbProjects, setDbProjects] = useState([]);
+export default function DashboardScreen({
+  user,
+  projects,
+  onProjectCreated,
+  onSelectProject,
+  activeAlertsCount,
+  savedSavings,
+  onNavigate,
+  onOpenModal,
+}) {
   const [showNewProj, setShowNewProj] = useState(false);
   const [projTitle, setProjTitle] = useState('');
   const [projClient, setProjClient] = useState('');
   const [projBudget, setProjBudget] = useState('');
   const [savingProj, setSavingProj] = useState(false);
 
-  useEffect(() => {
-    if (user?.id) {
-      fetchProjects(user.id).then(setDbProjects);
-    }
-  }, [user?.id]);
-
   async function handleCreateProject(e) {
     e.preventDefault();
     if (!projTitle.trim()) return;
     setSavingProj(true);
     try {
-      if (user?.id) {
-        const created = await createProject({
-          user_id: user.id,
-          title: projTitle,
-          client_name: projClient,
-          budget: projBudget || 0,
-        });
-        setDbProjects((prev) => [created, ...prev]);
-      }
+      const created = await createProject({
+        user_id: user?.id || null,
+        title: projTitle,
+        client_name: projClient,
+        budget: projBudget || 0,
+      });
+      onProjectCreated(created);
       setProjTitle('');
       setProjClient('');
       setProjBudget('');
       setShowNewProj(false);
-      onOpenModal('Obra Criada! 🏗️', `Projeto "${projTitle}" registrado no banco Neon.`);
+      onOpenModal(
+        'Obra Criada! 🏗️',
+        `Projeto "${created.title}" registrado com sucesso e conectado às telas de Recibos e Assistente.`
+      );
     } catch (err) {
       onOpenModal('Aviso', err.message);
     } finally {
       setSavingProj(false);
     }
+  }
+
+  function handleExportMonthlyReport() {
+    const lines = [
+      'AUDITAOBRA - RELATÓRIO DE FECHAMENTO CONTÁBIL (DEZEMBRO 2026)',
+      `Responsável: ${user?.name || 'Mariana Silva'}`,
+      `Economia / Fraudes Evitadas: R$ ${savedSavings.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+      '------------------------------------------------------------',
+      ...projects.map(
+        (p) =>
+          `• ${p.title} (${p.client_name || 'Sem cliente'}): Gasto R$ ${Number(p.spent || 0).toLocaleString(
+            'pt-BR',
+            { minimumFractionDigits: 2 }
+          )} / Orçamento R$ ${Number(p.budget || 0).toLocaleString('pt-BR', {
+            minimumFractionDigits: 2,
+          })} [${p.statusLabel}]`
+      ),
+    ];
+    downloadTextFile('Fechamento_AuditaObra_Dez2026.txt', lines.join('\n'));
+    onOpenModal(
+      'Fechamento Exportado! 📦',
+      'O resumo contábil de dezembro foi baixado no seu dispositivo com todos os projetos auditados.'
+    );
   }
 
   return (
@@ -59,15 +85,11 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           <div className="top-actions">
             <div
               className="notification-icon"
-              onClick={() =>
-                onOpenModal(
-                  'Notificações 🔔',
-                  'Você tem 3 alertas de auditoria pendentes e 1 projeto aguardando notas.'
-                )
-              }
+              onClick={() => onNavigate('auditar')}
+              title="Ver Alertas de Auditoria"
             >
               <i className="far fa-bell"></i>
-              <span className="badge">3</span>
+              {activeAlertsCount > 0 && <span className="badge">{activeAlertsCount}</span>}
             </div>
             <div
               className="notification-icon"
@@ -80,16 +102,16 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
         </div>
 
         <div className="kpi-grid">
-          <div className="kpi-card">
+          <div className="kpi-card" onClick={() => onNavigate('recibo')} style={{ cursor: 'pointer' }}>
             <h4>Processado (Mês)</h4>
             <h1>R$ 18.420</h1>
             <p>
               <i className="fas fa-arrow-up" style={{ color: '#55efc4' }}></i> 124 comprovantes
             </p>
           </div>
-          <div className="kpi-card">
+          <div className="kpi-card" onClick={() => onNavigate('auditar')} style={{ cursor: 'pointer' }}>
             <h4>Economia / Recuperado</h4>
-            <h1>R$ 1.150</h1>
+            <h1>R$ {savedSavings.toLocaleString('pt-BR')}</h1>
             <p>
               <i className="fas fa-trophy" style={{ color: '#ffeaa7' }}></i> Evitou prejuízo
             </p>
@@ -101,21 +123,21 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
         {/* Projetos & Centros de Custo */}
         <div className="section-row">
           <h3 className="section-title">
-            Projetos & Centros de Custo <i className="fas fa-folder-open"></i>
+            Projetos &amp; Centros de Custo <i className="fas fa-folder-open"></i>
           </h3>
           <button
             type="button"
             className="btn-add-proj"
             onClick={() => setShowNewProj(!showNewProj)}
           >
-            + Nova Obra
+            {showNewProj ? 'Fechar' : '+ Nova Obra'}
           </button>
         </div>
 
         {showNewProj && (
           <form className="project-card" onSubmit={handleCreateProject}>
             <h4 style={{ fontSize: '12px', marginBottom: '8px', color: 'var(--primary)' }}>
-              Cadastrar Obra no Neon PostgreSQL
+              Cadastrar Nova Obra / Centro de Custo
             </h4>
             <input
               style={{
@@ -177,79 +199,49 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           </form>
         )}
 
-        {/* Obras Reais do Neon (se cadastradas) */}
-        {dbProjects.map((p) => (
-          <div key={p.id} className="project-card" onClick={() => onNavigate('recibo')}>
+        {/* Lista Unificada de Projetos Conectados */}
+        {projects.map((p) => (
+          <div
+            key={p.id}
+            className="project-card"
+            onClick={() => onSelectProject(p.id)}
+          >
             <div className="project-header">
               <h4>
                 {p.title} {p.client_name ? `• ${p.client_name}` : ''}
               </h4>
-              <span className="project-status ok">Ativo Neon ✓</span>
+              <span
+                className={`project-status ${
+                  p.statusType === 'ok' ? 'ok' : p.statusType === 'pending' ? 'pending' : ''
+                }`}
+              >
+                {p.statusLabel}
+              </span>
             </div>
-            <p className="project-value">
-              <strong>R$ 0,00</strong> / R$ {Number(p.budget || 0).toLocaleString('pt-BR')}
-            </p>
-            <div className="progress-bar">
-              <div className="progress-fill green" style={{ width: '10%' }}></div>
-            </div>
+            {Number(p.budget || 0) > 0 && (
+              <>
+                <p className="project-value">
+                  <strong>R$ {Number(p.spent || 0).toLocaleString('pt-BR')}</strong> / R${' '}
+                  {Number(p.budget || 0).toLocaleString('pt-BR')}
+                </p>
+                <div className="progress-bar">
+                  <div
+                    className={`progress-fill ${p.statusType === 'ok' ? 'green' : ''}`}
+                    style={{ width: `${Math.min(100, p.progress || 15)}%` }}
+                  ></div>
+                </div>
+              </>
+            )}
             <div className="project-footer">
-              <span>Sincronizado com PostgreSQL</span>
-              <span>👥 1</span>
+              <span>Última atualização: {p.updatedAt || 'hoje'}</span>
+              <span>👥 {p.members || 1} • Ver recibos →</span>
             </div>
           </div>
         ))}
 
-        {/* Protótipo 1 */}
-        <div className="project-card" onClick={() => onNavigate('recibo')}>
-          <div className="project-header">
-            <h4>Obra Apto 102 • Sr. Cláudio</h4>
-            <span className="project-status">82% auditado • 1 pendência ⚠</span>
-          </div>
-          <p className="project-value">
-            <strong>R$ 12.450</strong> / R$ 15.000
-          </p>
-          <div className="progress-bar">
-            <div className="progress-fill green" style={{ width: '82%' }}></div>
-          </div>
-          <div className="project-footer">
-            <span>Última atualização: hoje, 11:30</span>
-            <span>👥 3</span>
-          </div>
-        </div>
-
-        {/* Protótipo 2 */}
-        <div
-          className="project-card"
-          onClick={() => onOpenModal('Casa Jardins', 'Projeto da Dra. Ana está 100% auditado e OK.')}
-        >
-          <div className="project-header">
-            <h4>Casa Jardins • Dra. Ana</h4>
-            <span className="project-status ok">100% OK ✓</span>
-          </div>
-          <p className="project-value">
-            <strong>R$ 5.970</strong> / R$ 20.000
-          </p>
-          <div className="progress-bar">
-            <div className="progress-fill" style={{ width: '30%' }}></div>
-          </div>
-        </div>
-
-        {/* Protótipo 3 */}
-        <div
-          className="project-card"
-          onClick={() =>
-            onOpenModal('Reforma Studio', 'Aguardando o Carlos enviar as notas no WhatsApp.')
-          }
-        >
-          <div className="project-header">
-            <h4>Reforma Studio • Carlos</h4>
-            <span className="project-status pending">Aguardando Notas 🕒</span>
-          </div>
-        </div>
-
         {/* Fechamento Contábil */}
         <h3 className="section-title" style={{ margin: '18px 0 10px' }}>
-          Fechamento & Envio p/ Contador <i className="fas fa-building"></i>
+          Fechamento &amp; Envio p/ Contador <i className="fas fa-building"></i>
         </h3>
         <div className="closing-card">
           <h3>Fechamento do Mês (Dezembro)</h3>
@@ -262,12 +254,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           <button
             type="button"
             className="btn-export"
-            onClick={() =>
-              onOpenModal(
-                'Exportando... 📦',
-                'Gerando arquivo ZIP com PDFs e XMLs de todos os 82 recibos auditados.'
-              )
-            }
+            onClick={handleExportMonthlyReport}
           >
             <i className="fas fa-file-export"></i> Exportar Relatório (PDF/Excel/XML)
           </button>
@@ -275,7 +262,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
 
         {/* Gamificação */}
         <h3 className="section-title" style={{ margin: '18px 0 10px' }}>
-          Game & Conquistas: Nível Nota 10 <i className="fas fa-trophy"></i>
+          Game &amp; Conquistas: Nível Nota 10 <i className="fas fa-trophy"></i>
         </h3>
         <div className="game-card" onClick={() => onNavigate('conquistas')} style={{ cursor: 'pointer' }}>
           <div className="game-header">
@@ -291,7 +278,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           <div className="badge-row">
             <span style={{ fontSize: '16px', marginRight: '8px' }}>🛡️</span>
             <span>
-              <strong>R$ 1.150</strong> em fraudes/erros evitados este mês!
+              <strong>R$ {savedSavings.toLocaleString('pt-BR')}</strong> em fraudes/erros evitados este mês!
             </span>
           </div>
           <div className="badge-row">
@@ -306,12 +293,12 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
         <h3 className="section-title" style={{ margin: '18px 0 10px' }}>
           Insights do Copiloto IA <i className="fas fa-lightbulb"></i>
         </h3>
-        <div className="insight-card">
+        <div className="insight-card" onClick={() => onNavigate('auditar')} style={{ cursor: 'pointer' }}>
           <p>
             💡 <strong>Dica de Preço:</strong> Materiais elétricos estão 8% mais baratos no Depósito Central nesta semana.
           </p>
           <p>
-            ⏰ <strong>Lembrete:</strong> 3 prestadores ainda não enviaram NF-e de serviço.
+            ⏰ <strong>Lembrete:</strong> {activeAlertsCount} pendências aguardam revisão na Central de Auditoria.
           </p>
         </div>
 
@@ -322,9 +309,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
         <div className="integrations-scroll">
           <div
             className="integration-item"
-            onClick={() =>
-              onOpenModal('WhatsApp Conectado', 'O bot está online e pronto para receber áudios e fotos.')
-            }
+            onClick={() => onNavigate('assistente')}
           >
             <i className="fab fa-whatsapp" style={{ color: '#25D366' }}></i>
             <span>Bot WhatsApp</span>
@@ -334,9 +319,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           </div>
           <div
             className="integration-item"
-            onClick={() =>
-              onOpenModal('Validador CNPJ', 'Integração com a Receita Federal ativa.')
-            }
+            onClick={() => onNavigate('auditar')}
           >
             <i className="fas fa-search-dollar" style={{ color: '#0984e3' }}></i>
             <span>Validador CNPJ</span>
@@ -346,9 +329,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           </div>
           <div
             className="integration-item"
-            onClick={() =>
-              onOpenModal('Google Drive', 'Sincronizando pastas de recibos automaticamente.')
-            }
+            onClick={() => onNavigate('recibo')}
           >
             <i className="fab fa-google-drive" style={{ color: '#f1c40f' }}></i>
             <span>Google Drive</span>
@@ -358,9 +339,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
           </div>
           <div
             className="integration-item"
-            onClick={() =>
-              onOpenModal('Banco / PIX', 'Lendo comprovantes e verificando status de agendamento.')
-            }
+            onClick={() => onNavigate('auditar')}
           >
             <i className="fas fa-university" style={{ color: '#2c3e50' }}></i>
             <span>Banco / PIX</span>
@@ -375,7 +354,7 @@ export default function DashboardScreen({ user, onNavigate, onOpenModal }) {
         </div>
       </div>
 
-      <BottomNav activeScreen="dashboard" onNavigate={onNavigate} />
+      <BottomNav activeScreen="dashboard" onNavigate={onNavigate} alertCount={activeAlertsCount} />
     </div>
   );
 }
