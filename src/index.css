@@ -20,7 +20,7 @@
   --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
-* {
+*, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -28,56 +28,99 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html, body, #root {
+  width: 100%;
+  max-width: 100vw;
+  min-width: 0;
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: #e0e5ec;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh;
   min-height: 100dvh;
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 .mobile-container {
   width: 100%;
   max-width: 414px;
+  min-width: 0;
   height: 896px;
+  max-height: 100dvh;
   background-color: var(--bg-color);
   border-radius: 40px;
   overflow: hidden;
+  overflow-x: hidden;
   position: relative;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
 }
 
+.mobile-container > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 480px) {
-  body {
+  html, body, #root {
+    display: block;
     background-color: var(--bg-color);
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
   .mobile-container {
-    max-width: 100%;
-    height: 100vh;
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
     height: 100dvh;
+    max-height: none;
     border-radius: 0;
     box-shadow: none;
   }
 }
 
-/* Shared Bottom Nav (5 tabs exact prototype style) */
+/* Shared Bottom Nav (5 tabs travadas na largura da tela + safe area Android/iOS) */
 .bottom-nav {
   position: absolute;
   bottom: 0;
   left: 0;
+  right: 0;
   width: 100%;
-  height: 74px;
+  max-width: 100%;
+  min-width: 0;
+  height: calc(74px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 4px env(safe-area-inset-bottom, 0px);
   background: white;
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   border-top: 1px solid #F1F2F6;
   border-radius: 26px 26px 0 0;
   box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
   z-index: 20;
+}
+
+@media (max-width: 480px) {
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 100vw;
+    border-radius: 22px 22px 0 0;
+  }
 }
 
 .nav-item {
@@ -86,16 +129,23 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 3px;
   cursor: pointer;
   transition: 0.25s;
   background: none;
   border: none;
+  min-width: 0;
+  padding: 4px 2px;
 }
 
 .nav-item span {
   font-size: 9px;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .nav-item.active {
@@ -105,6 +155,9 @@ body {
 
 .nav-item-wrapper {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .nav-badge {
@@ -112,18 +165,17 @@ body {
   color: white;
   font-size: 8px;
   font-weight: bold;
-  padding: 2px 5px;
+  padding: 1px 5px;
   border-radius: 10px;
   position: absolute;
   top: -5px;
-  right: -8px;
+  right: -10px;
 }
 
 /* Shared Interactive Modal */
 .modal-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   background: rgba(0, 0, 0, 0.5);
@@ -132,9 +184,18 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
   opacity: 0;
   pointer-events: none;
   transition: 0.3s;
+}
+
+@media (max-width: 480px) {
+  .modal-overlay {
+    position: fixed;
+    width: 100vw;
+    height: 100dvh;
+  }
 }
 
 .modal-overlay.active {
@@ -144,7 +205,8 @@ body {
 
 .modal-content {
   background: white;
-  width: 82%;
+  width: 100%;
+  max-width: 340px;
   padding: 25px;
   border-radius: 25px;
   text-align: center;

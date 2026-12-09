@@ -1,7 +1,10 @@
 .screen-splash {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
+  overflow-x: hidden;
   position: relative;
 }
 
@@ -186,7 +189,7 @@
 
 .screen-splash .login-body {
   flex: 1;
-  overflow-y: auto;
+  width: 100%; max-width: 100%; overflow-y: auto; overflow-x: hidden;
   padding: 22px 20px 30px;
   display: flex;
   flex-direction: column;
@@ -220,7 +223,7 @@
 
 .screen-splash .channel-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   background: var(--bg-color);
   padding: 4px;
@@ -314,7 +317,7 @@
 
 .screen-splash .otp-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin: 16px 0;
 }
