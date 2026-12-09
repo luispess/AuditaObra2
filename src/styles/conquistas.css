@@ -1,56 +1,89 @@
-​.screen-conquistas {
-display: flex;
-flex-direction: column;
-height: 100%;
+.screen-conquistas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
-​.screen-conquistas .detail-header {
-background: white; padding: 36px 20px 14px;
-display: flex; justify-content: space-between; align-items: center;
-border-bottom: 1px solid #F1F2F6; z-index: 10;
-position: sticky; top: 0;
+
+.screen-conquistas .detail-header {
+  background: white;
+  padding: 18px 20px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #F1F2F6;
+  z-index: 10;
+  flex-shrink: 0;
 }
+
 .screen-conquistas .icon-btn {
-width: 35px; height: 35px; background: transparent; border-radius: 50%;
-display: flex; align-items: center; justify-content: center;
-color: var(--text-dark); font-size: 16px; cursor: pointer; border: none;
+  width: 35px;
+  height: 35px;
+  background: transparent;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dark);
+  font-size: 16px;
+  cursor: pointer;
+  border: none;
 }
-.screen-conquistas .header-title-area h2 { font-size: 16px; color: var(--text-dark); font-weight: 700; display: flex; align-items: center; gap: 5px; }
-​.screen-conquistas .content-scroll {
-flex: 1; overflow-y: auto; padding: 115px 15px 95px;
-scrollbar-width: none;
+
+.screen-conquistas .header-title-area h2 {
+  font-size: 16px;
+  color: var(--text-dark);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.screen-conquistas .content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 15px 95px;
+  scrollbar-width: none;
 }
 .screen-conquistas .content-scroll::-webkit-scrollbar { display: none; }
-​.screen-conquistas .section-title { font-size: 13px; font-weight: 700; color: var(--text-dark); margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; }
+
+.screen-conquistas .section-title { font-size: 13px; font-weight: 700; color: var(--text-dark); margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; }
 .screen-conquistas .section-subtitle { font-size: 9px; color: var(--text-light); margin-bottom: 10px; }
-​.screen-conquistas .profile-pill {
-display: inline-flex; align-items: center; gap: 8px; background: white;
-padding: 6px 12px 6px 6px; border-radius: 20px; box-shadow: var(--card-shadow);
+
+.screen-conquistas .profile-pill {
+  display: inline-flex; align-items: center; gap: 8px; background: white;
+  padding: 6px 12px 6px 6px; border-radius: 20px; box-shadow: var(--card-shadow);
 }
 .screen-conquistas .profile-pill span { font-size: 11px; font-weight: 600; color: var(--text-dark); }
 .screen-conquistas .profile-pill small { display: block; font-size: 8px; color: var(--text-light); font-weight: 400; }
-​.screen-conquistas .level-card {
-background: linear-gradient(135deg, #6C5CE7, #9B59B6); border-radius: 20px;
-padding: 20px; color: white; box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3); margin-bottom: 20px;
+
+.screen-conquistas .level-card {
+  background: linear-gradient(135deg, #6C5CE7, #9B59B6); border-radius: 20px;
+  padding: 20px; color: white; box-shadow: 0 10px 20px rgba(108, 92, 231, 0.3); margin-bottom: 20px;
 }
 .screen-conquistas .level-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
 .screen-conquistas .level-card p { font-size: 10px; opacity: 0.9; margin-bottom: 12px; }
-​.screen-conquistas .xp-bar-container { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.2); border-radius: 4px; margin-bottom: 15px; position: relative; }
+
+.screen-conquistas .xp-bar-container { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.2); border-radius: 4px; margin-bottom: 15px; position: relative; }
 .screen-conquistas .xp-bar-fill { height: 100%; background: #55EFC4; border-radius: 4px; position: relative; }
 .screen-conquistas .xp-badge {
-position: absolute; right: -10px; top: -6px; background: #55EFC4;
-color: var(--text-dark); font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 10px;
+  position: absolute; right: -10px; top: -6px; background: #55EFC4;
+  color: var(--text-dark); font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 10px;
 }
-​.screen-conquistas .level-stats { display: flex; gap: 8px; }
+
+.screen-conquistas .level-stats { display: flex; gap: 8px; }
 .screen-conquistas .stat-box {
-flex: 1; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(5px);
-padding: 8px; border-radius: 10px; display: flex; align-items: center; gap: 6px;
+  flex: 1; background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(5px);
+  padding: 8px; border-radius: 10px; display: flex; align-items: center; gap: 6px;
 }
 .screen-conquistas .stat-box i { font-size: 14px; color: #FDCB6E; }
 .screen-conquistas .stat-box div h4 { font-size: 10px; font-weight: 700; }
 .screen-conquistas .stat-box div p { font-size: 7px; opacity: 0.85; line-height: 1.2; margin: 0; }
-​.screen-conquistas .challenge-card {
-background: white; border-radius: 12px; padding: 12px;
-box-shadow: var(--card-shadow); margin-bottom: 10px; border: 1px solid #F1F2F6;
+
+.screen-conquistas .challenge-card {
+  background: white; border-radius: 12px; padding: 12px;
+  box-shadow: var(--card-shadow); margin-bottom: 10px; border: 1px solid #F1F2F6;
 }
 .screen-conquistas .challenge-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
 .screen-conquistas .challenge-title { display: flex; align-items: center; gap: 6px; }
@@ -62,14 +95,15 @@ box-shadow: var(--card-shadow); margin-bottom: 10px; border: 1px solid #F1F2F6;
 .screen-conquistas .progress-fill { height: 100%; background: var(--green); border-radius: 3px; }
 .screen-conquistas .progress-fill.blue { background: var(--blue); }
 .screen-conquistas .challenge-footer { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-light); font-weight: 500; }
-​.screen-conquistas .badges-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+
+.screen-conquistas .badges-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
 .screen-conquistas .badge-item {
-background: white; border-radius: 12px; padding: 12px 8px; text-align: center;
-box-shadow: var(--card-shadow); border: 1px solid #F1F2F6; display: flex; flex-direction: column; align-items: center;
+  background: white; border-radius: 12px; padding: 12px 8px; text-align: center;
+  box-shadow: var(--card-shadow); border: 1px solid #F1F2F6; display: flex; flex-direction: column; align-items: center;
 }
 .screen-conquistas .badge-icon {
-width: 40px; height: 40px; border-radius: 50%; display: flex;
-align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px;
+  width: 40px; height: 40px; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8px;
 }
 .screen-conquistas .badge-icon.gold { background: linear-gradient(135deg, #FFD700, #F39C12); color: white; box-shadow: 0 4px 10px rgba(243, 156, 18, 0.3); }
 .screen-conquistas .badge-icon.blue { background: linear-gradient(135deg, #00CEC9, #0984e3); color: white; box-shadow: 0 4px 10px rgba(9, 132, 227, 0.3); }
@@ -78,7 +112,8 @@ align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8p
 .screen-conquistas .badge-item p { font-size: 7px; color: var(--text-light); line-height: 1.2; margin-bottom: 4px; }
 .screen-conquistas .badge-item span { font-size: 8px; font-weight: 600; color: var(--green); }
 .screen-conquistas .badge-item span.locked { color: var(--text-light); }
-​.screen-conquistas .reward-card { border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid; display: flex; flex-direction: column; gap: 6px; }
+
+.screen-conquistas .reward-card { border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid; display: flex; flex-direction: column; gap: 6px; }
 .screen-conquistas .reward-card.r1 { background: #FFF5F5; border-color: #FFCACA; }
 .screen-conquistas .reward-card.r2 { background: #FFFBF4; border-color: #FEE4B8; }
 .screen-conquistas .reward-card.r3 { background: #F4FDF9; border-color: #B8E6D9; }
@@ -87,7 +122,8 @@ align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8p
 .screen-conquistas .reward-header h4 { font-size: 11px; color: var(--text-dark); font-weight: 600; }
 .screen-conquistas .reward-desc { font-size: 9px; color: var(--text-light); display: flex; justify-content: space-between; align-items: center; }
 .screen-conquistas .btn-download { background: transparent; border: none; font-size: 9px; font-weight: 600; color: var(--blue); cursor: pointer; display: flex; align-items: center; gap: 4px; }
-​.screen-conquistas .ranking-list { background: white; border-radius: 16px; padding: 10px 15px; box-shadow: var(--card-shadow); margin-bottom: 15px; }
+
+.screen-conquistas .ranking-list { background: white; border-radius: 16px; padding: 10px 15px; box-shadow: var(--card-shadow); margin-bottom: 15px; }
 .screen-conquistas .rank-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F1F2F6; font-size: 10px; color: var(--text-dark); font-weight: 500; }
 .screen-conquistas .rank-item:last-of-type { border-bottom: none; }
 .screen-conquistas .rank-item.highlight { background: var(--green-light); border-radius: 8px; padding: 10px; border: 1px solid var(--green); margin: 5px 0; }
@@ -99,40 +135,44 @@ align-items: center; justify-content: center; font-size: 18px; margin-bottom: 8p
 .screen-conquistas .rank-stats { font-size: 9px; color: var(--text-light); font-weight: 400; }
 .screen-conquistas .rank-badge { font-size: 8px; font-weight: 600; color: var(--red); display: block; margin-top: 2px; }
 .screen-conquistas .btn-view-full { width: 100%; background: white; border: 1px solid #E2E8F0; padding: 10px; border-radius: 8px; font-size: 10px; font-weight: 600; color: var(--text-dark); cursor: pointer; margin-top: 10px; }
-​.screen-conquistas .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+
+.screen-conquistas .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
 .screen-conquistas .impact-card { background: white; border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; box-shadow: var(--card-shadow); border: 1px solid #F1F2F6; }
 .screen-conquistas .impact-card.full { grid-column: span 2; }
 .screen-conquistas .impact-icon { width: 30px; height: 30px; background: var(--bg-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--blue); font-size: 14px; }
 .screen-conquistas .impact-info h4 { font-size: 12px; color: var(--text-dark); font-weight: 700; }
 .screen-conquistas .impact-info p { font-size: 8px; color: var(--text-light); }
-​.screen-conquistas .referral-card {
-background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 99%); border-radius: 16px;
-padding: 15px; margin-bottom: 20px; text-align: center; border: 1px solid #FFD1DC;
+
+.screen-conquistas .referral-card {
+  background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 99%); border-radius: 16px;
+  padding: 15px; margin-bottom: 20px; text-align: center; border: 1px solid #FFD1DC;
 }
 .screen-conquistas .referral-card h3 { font-size: 13px; color: var(--text-dark); font-weight: 700; margin-bottom: 5px; }
 .screen-conquistas .referral-card p { font-size: 9px; color: var(--text-dark); margin-bottom: 12px; opacity: 0.85; }
 .screen-conquistas .code-box {
-background: rgba(255, 255, 255, 0.7); border: 1px dashed var(--text-dark);
-border-radius: 8px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.7); border: 1px dashed var(--text-dark);
+  border-radius: 8px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 12px;
 }
 .screen-conquistas .code-box span { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--text-dark); }
 .screen-conquistas .code-box button { background: white; border: none; border-radius: 4px; padding: 4px 8px; font-size: 9px; font-weight: 600; cursor: pointer; }
 .screen-conquistas .btn-share {
-width: 100%; background: var(--green); color: white; border: none; padding: 10px;
-border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; background: var(--green); color: white; border: none; padding: 10px;
+  border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-​.screen-conquistas .next-grid { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
+
+.screen-conquistas .next-grid { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
 .screen-conquistas .next-grid::-webkit-scrollbar { display: none; }
 .screen-conquistas .next-card { min-width: 120px; background: white; border-radius: 12px; padding: 10px; text-align: center; box-shadow: var(--card-shadow); border: 1px solid #F1F2F6; opacity: 0.75; }
 .screen-conquistas .next-card i { font-size: 20px; color: #B2BEC3; margin-bottom: 6px; }
 .screen-conquistas .next-card h4 { font-size: 10px; color: var(--text-dark); font-weight: 600; margin-bottom: 2px; }
 .screen-conquistas .next-card p { font-size: 8px; color: var(--text-light); }
-​.screen-conquistas .chat-bubble {
-background: white; border-radius: 16px; padding: 12px;
-box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 10px; border: 1px solid #F1F2F6; margin-top: 10px;
+
+.screen-conquistas .chat-bubble {
+  background: white; border-radius: 16px; padding: 12px;
+  box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 10px; border: 1px solid #F1F2F6; margin-top: 10px;
 }
 .screen-conquistas .chat-bubble .avatar {
-width: 30px; height: 30px; background: var(--primary-gradient); border-radius: 50%;
-display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;
+  width: 30px; height: 30px; background: var(--primary-gradient); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;
 }
 .screen-conquistas .chat-bubble p { font-size: 9px; color: var(--text-dark); line-height: 1.3; }
