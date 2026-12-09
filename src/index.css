@@ -1,8 +1,9 @@
 :root {
   --primary: #6C5CE7;
   --primary-gradient: linear-gradient(135deg, #6C5CE7, #a29bfe);
-  --brand-gradient: linear-gradient(145deg, #00B894 0%, #00997B 55%, #6C5CE7 100%);
+  --brand-gradient: linear-gradient(145deg, #00B894 0%, #00997B 50%, #6C5CE7 100%);
   --accent: #FF4081;
+  --accent-gradient: linear-gradient(135deg, #FF4081, #ff80ab);
   --bg-color: #F8F9FA;
   --text-dark: #2D3436;
   --text-light: #636E72;
@@ -11,9 +12,11 @@
   --orange: #FDCB6E;
   --orange-light: #FFF5E6;
   --red: #FF7675;
-  --red-light: #FFEAEA;
+  --red-light: #FFECEC;
   --blue: #0984e3;
   --blue-light: #E3F2FD;
+  --purple: #9B59B6;
+  --purple-light: #F3E8FF;
   --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
 }
 
@@ -47,7 +50,9 @@ body {
 }
 
 @media (max-width: 480px) {
-  body { background-color: var(--bg-color); }
+  body {
+    background-color: var(--bg-color);
+  }
   .mobile-container {
     max-width: 100%;
     height: 100vh;
@@ -56,79 +61,125 @@ body {
   }
 }
 
-.card {
-  background: white;
-  border-radius: 20px;
-  padding: 18px;
-  box-shadow: var(--card-shadow);
-  border: 1px solid #F1F2F6;
-  margin-bottom: 16px;
-}
-
-.btn-primary {
-  width: 100%;
-  background: var(--green);
-  color: white;
-  border: none;
-  padding: 13px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-shadow: 0 6px 18px rgba(0, 184, 148, 0.28);
-}
-
+/* Shared Bottom Nav (5 tabs exact prototype style) */
 .bottom-nav {
   position: absolute;
   bottom: 0;
   left: 0;
-  right: 0;
+  width: 100%;
+  height: 74px;
   background: white;
-  height: 76px;
-  border-top: 1px solid #F1F2F6;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  padding: 0 10px 8px;
+  border-top: 1px solid #F1F2F6;
+  border-radius: 26px 26px 0 0;
+  box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
   z-index: 20;
 }
 
 .nav-item {
-  background: none;
-  border: none;
-  color: var(--text-light);
+  color: #B2BEC3;
+  font-size: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  font-weight: 500;
+  gap: 3px;
   cursor: pointer;
+  transition: 0.25s;
+  background: none;
+  border: none;
+}
+
+.nav-item span {
+  font-size: 9px;
+  font-weight: 500;
 }
 
 .nav-item.active {
   color: var(--green);
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.nav-item i { font-size: 18px; }
+.nav-item-wrapper {
+  position: relative;
+}
 
-.nav-fab {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--green);
+.nav-badge {
+  background: var(--accent);
   color: white;
+  font-size: 8px;
+  font-weight: bold;
+  padding: 2px 5px;
+  border-radius: 10px;
+  position: absolute;
+  top: -5px;
+  right: -8px;
+}
+
+/* Shared Interactive Modal */
+.modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(5px);
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  margin-top: -26px;
-  box-shadow: 0 8px 20px rgba(0, 184, 148, 0.35);
-  border: 4px solid white;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.3s;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal-content {
+  background: white;
+  width: 82%;
+  padding: 25px;
+  border-radius: 25px;
+  text-align: center;
+  transform: scale(0.85);
+  transition: 0.3s;
+}
+
+.modal-overlay.active .modal-content {
+  transform: scale(1);
+}
+
+.modal-icon {
+  font-size: 40px;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+
+.modal-content h2 {
+  font-size: 16px;
+  color: var(--text-dark);
+  margin-bottom: 8px;
+}
+
+.modal-content p {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 18px;
+  line-height: 1.45;
+}
+
+.btn-close {
+  background: var(--primary);
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 12px;
+  font-weight: 600;
+  width: 100%;
   cursor: pointer;
 }

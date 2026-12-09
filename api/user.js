@@ -26,7 +26,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const { id, name, whatsapp, email, pix_key } = req.body || {};
-      const cleanName = (name || 'Profissional AuditaObra').trim();
+      const cleanName = (name || 'Mariana Silva').trim();
       const cleanWhatsapp = whatsapp ? whatsapp.trim() : null;
       const cleanEmail = email ? email.trim().toLowerCase() : null;
       const cleanPix = pix_key ? pix_key.trim() : null;
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
           INSERT INTO users (name, whatsapp, pix_key)
           VALUES (${cleanName}, ${cleanWhatsapp}, ${cleanPix})
           ON CONFLICT (whatsapp)
-          DO UPDATE SET name = COALESCE(NULLIF(${cleanName}, 'Profissional AuditaObra'), users.name)
+          DO UPDATE SET name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name)
           RETURNING id, name, whatsapp, email, pix_key
         `;
         return res.status(200).json({ user: result[0] });
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
           INSERT INTO users (name, email, pix_key)
           VALUES (${cleanName}, ${cleanEmail}, ${cleanPix})
           ON CONFLICT (email)
-          DO UPDATE SET name = COALESCE(NULLIF(${cleanName}, 'Profissional AuditaObra'), users.name)
+          DO UPDATE SET name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name)
           RETURNING id, name, whatsapp, email, pix_key
         `;
         return res.status(200).json({ user: result[0] });
@@ -72,7 +72,7 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ error: 'Método não permitido.' });
   } catch (err) {
-    console.error('Erro Neon/Vercel:', err);
+    console.error('Erro Neon/Vercel (/api/user):', err);
     return res.status(500).json({ error: 'Falha ao comunicar com o banco Neon.', details: err.message });
   }
 }
