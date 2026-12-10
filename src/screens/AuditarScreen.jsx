@@ -1,347 +1,202 @@
 import React, { useState } from 'react';
 import '../styles/auditar.css';
-import BottomNav from '../components/BottomNav.jsx';
-import { downloadTextFile } from '../services/api.js';
 
-export default function AuditarScreen({
-  alerts,
-  savedSavings,
-  auditRules,
-  onUpdateRules,
-  onResolveAlert,
-  onOpenAssistente,
-  onNavigate,
-  onOpenModal,
-}) {
-  const [activeFilter, setActiveFilter] = useState('todos');
+const ALERTS_DATA = [
+  {
+    id: 'al-1',
+    type: 'pix',
+    severity: 'critical',
+    badge: 'PIX AGENDADO BLOQUEADO',
+    supplier: 'Elétrica & Hidráulica Silva',
+    amount: 'R$ 2.450,00',
+    desc: 'Comprovante enviado com status "Agendado para 14/12". Risco alto de cancelamento pós-entrega.',
+    waText:
+      'Olá! Identificamos que o comprovante de R$ 2.450,00 está como PIX Agendado. Pelo protocolo AuditaObra, aguardamos o comprovante liquidado para liberar a etapa.',
+  },
+  {
+    id: 'al-2',
+    type: 'duplicidade',
+    severity: 'critical',
+    badge: 'DUPLICIDADE SHA-256',
+    supplier: 'Depósito São Jorge Ltda',
+    amount: 'R$ 1.180,00',
+    desc: 'Assinatura binária idêntica ao recibo #8214 pago em 02/12/2026.',
+    waText:
+      'Atenção: este comprovante de R$ 1.180,00 possui o mesmo hash digital de um pagamento já liquidado em 02/12 (#8214). Favor revisar.',
+  },
+  {
+    id: 'al-3',
+    type: 'sobrepreco',
+    severity: 'warning',
+    badge: 'SOBREPREÇO +18% SINAPI',
+    supplier: 'Telhanorte Materiais S/A',
+    amount: 'R$ 490,00',
+    desc: 'Rejunte Epóxi cobrado R$ 75,00 acima da média regional de insumos.',
+    waText:
+      'Olá! No fechamento da NF #8249, o item Rejunte Epóxi apresentou variação de +18% sobre a tabela SINAPI. Podemos aplicar o desconto comercial?',
+  },
+];
 
-  const totalAtRisk = alerts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+export default function AuditarScreen({ onNavigate, onOpenModal }) {
+  const [filter, setFilter] = useState('todos');
+  const [scanning, setScanning] = useState(false);
+  const [scanStep, setScanStep] = useState(4);
 
-  const filters = [
-    { id: 'todos', label: `Todos (${alerts.length})` },
-    { id: 'pix', label: 'PIX Agendado' },
-    { id: 'duplicado', label: 'Duplicados' },
-    { id: 'cnpj', label: 'CNPJ/Fiscal' },
-    { id: 'sobrepreco', label: 'Sobrepreço' },
-  ];
+  const runForensicScan = () => {
+    setScanning(true);
+    setScanStep(0);
+    [1, 2, 3, 4].forEach((step, idx) => {
+      setTimeout(() => {
+        setScanStep(step);
+        if (step === 4) setScanning(false);
+      }, (idx + 1) * 380);
+    });
+  };
 
-  const visibleAlerts =
-    activeFilter === 'todos' ? alerts : alerts.filter((a) => a.category === activeFilter);
-
-  function toggleRule(key) {
-    const next = { ...auditRules, [key]: !auditRules[key] };
-    onUpdateRules(next);
-    const saved = JSON.parse(localStorage.getItem('auditaobra_profile') || '{}');
-    localStorage.setItem(
-      'auditaobra_profile',
-      JSON.stringify({
-        ...saved,
-        rules: {
-          scheduled: next.scheduled,
-          duplicate: next.duplicate,
-          cnpj: next.cnpj,
-        },
-      })
+  const handleCopyContest = (text) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    onOpenModal?.(
+      'Contestação Copiada!',
+      'Texto jurídico-amigável pronto para colar no WhatsApp do fornecedor.'
     );
-  }
+  };
 
-  function handleExportAuditLog() {
-    const logContent = [
-      'AUDITAOBRA - LOG FORENSE DE AUDITORIA IA',
-      `Data/Hora: ${new Date().toLocaleString('pt-BR')}`,
-      `Pendências Ativas: ${alerts.length} (R$ ${totalAtRisk.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`,
-      `Economia Confirmada: R$ ${savedSavings.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
-      '------------------------------------------------------------',
-      ...alerts.map((a) => `[${a.category.toUpperCase()}] ${a.title} - ${a.subtitle}`),
-    ];
-    downloadTextFile('Log_Forense_AuditaObra.txt', logContent.join('\n'));
-    onOpenModal(
-      'Log Forense Exportado! 📄',
-      'Relatório completo de auditoria salvo e pronto para envio ao contador.'
-    );
-  }
+  const filtered =
+    filter === 'todos'
+      ? ALERTS_DATA
+      : ALERTS_DATA.filter((a) => a.type === filter);
 
   return (
     <div className="screen-auditar">
-      <header className="detail-header">
-        <button type="button" className="icon-btn" onClick={() => onNavigate('dashboard')}>
-          <i className="fas fa-chevron-left"></i>
-        </button>
-        <div className="header-title-area">
-          <h2>Central de Auditoria IA 🛡️</h2>
-          <p>
-            Auditor Forense • {alerts.length}{' '}
-            {alerts.length === 1 ? 'pendência detectada' : 'pendências detectadas'}
-          </p>
-        </div>
+      <div className="detail-header">
         <button
           type="button"
           className="icon-btn"
-          onClick={() => onNavigate('assistente')}
-          title="Abrir Assistente IA"
+          onClick={() => onNavigate('dashboard')}
         >
-          <i className="fas fa-robot"></i>
+          <i className="fa-solid fa-arrow-left"></i>
         </button>
-      </header>
+        <div className="header-title-area">
+          <h2>Motor Forense</h2>
+          <p>4 Camadas de Validação Determinística</p>
+        </div>
+        <button type="button" className="icon-btn" onClick={runForensicScan}>
+          <i className="fa-solid fa-rotate"></i>
+        </button>
+      </div>
 
       <div className="content-scroll">
-        {/* KPIs */}
         <div className="kpi-grid">
           <div className="kpi-card risk">
-            <h4>Em Risco:</h4>
-            <h2>
-              R$ {totalAtRisk.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}{' '}
-              <i className="fas fa-exclamation-triangle" style={{ fontSize: '10px' }}></i>
-            </h2>
-            <p>
-              {alerts.length} {alerts.length === 1 ? 'incidência ativa' : 'incidências ativas'}
-            </p>
+            <h4>RISCO BLOQUEADO</h4>
+            <h2>R$ 3.630</h2>
+            <p>2 fraudes barradas</p>
           </div>
           <div className="kpi-card savings">
-            <h4>Economia Mês:</h4>
-            <h2>
-              R$ {savedSavings.toLocaleString('pt-BR')}{' '}
-              <i className="fas fa-trophy" style={{ fontSize: '10px' }}></i>
-            </h2>
-            <p>Evitado em fraudes</p>
+            <h4>ECONOMIA REAL</h4>
+            <h2>R$ 4.890</h2>
+            <p>Glosas evitadas</p>
           </div>
           <div className="kpi-card score">
-            <h4>Score Integridade:</h4>
-            <h2>
-              {alerts.length === 0 ? '100%' : '96%'}{' '}
-              <i className="fas fa-check-circle" style={{ fontSize: '10px' }}></i>
-            </h2>
-            <p>Excelente • Nível 10</p>
+            <h4>SCORE OBRA</h4>
+            <h2>96/100</h2>
+            <p>Auditoria elite</p>
           </div>
         </div>
 
-        {/* Filtros */}
+        <div className="scan-card">
+          <div className="scan-title">
+            <i className="fa-solid fa-microchip" style={{ color: '#34D399' }}></i>
+            <span>Varredura Forense Instantânea</span>
+          </div>
+          <p className="scan-desc">
+            Confere Receita Federal, status PIX, colisão SHA-256 e SINAPI.
+          </p>
+
+          <button type="button" className="btn-scan" onClick={runForensicScan}>
+            <i className="fa-solid fa-shield-halved"></i>
+            {scanning ? 'Executando Perícia...' : 'Rodar Auditoria Completa'}
+          </button>
+
+          <div className="steps-list">
+            <div className={`step-chip ${scanStep >= 1 ? 'done' : ''}`}>
+              <i className="fa-solid fa-building-circle-check"></i> 1. CNPJ &amp; CNAE
+            </div>
+            <div className={`step-chip ${scanStep >= 2 ? 'done' : ''}`}>
+              <i className="fa-solid fa-ban"></i> 2. Trava PIX Agendado
+            </div>
+            <div className={`step-chip ${scanStep >= 3 ? 'done' : ''}`}>
+              <i className="fa-solid fa-fingerprint"></i> 3. Hash SHA-256
+            </div>
+            <div className={`step-chip ${scanStep >= 4 ? 'done' : ''}`}>
+              <i className="fa-solid fa-scale-balanced"></i> 4. Benchmark SINAPI
+            </div>
+          </div>
+        </div>
+
         <div className="filters-scroll">
-          {filters.map((f) => (
+          {[
+            { id: 'todos', label: 'Todos (3)' },
+            { id: 'pix', label: 'PIX Agendado' },
+            { id: 'duplicidade', label: 'Duplicidade' },
+            { id: 'sobrepreco', label: 'Sobrepreço' },
+          ].map((f) => (
             <button
               key={f.id}
               type="button"
-              className={`filter-pill ${activeFilter === f.id ? 'active' : ''}`}
-              onClick={() => setActiveFilter(f.id)}
+              className={`filter-pill ${filter === f.id ? 'active' : ''}`}
+              onClick={() => setFilter(f.id)}
             >
               {f.label}
             </button>
           ))}
         </div>
 
-        {/* Varredura Forense */}
-        <div className="scan-card">
-          <div className="scan-title">
-            Varredura Forense Ativa <i className="fas fa-search text-light" style={{ fontSize: '12px' }}></i>
-          </div>
-          <div className="scan-desc">IA revisando metadados, chaves PIX e notas em tempo real</div>
-
-          <button
-            type="button"
-            className="btn-scan"
-            onClick={() =>
-              onOpenModal(
-                'Varredura Concluída 🔍',
-                `82 recibos analisados em 3 segundos. ${alerts.length} alertas ativos listados abaixo.`
-              )
-            }
+        {filtered.map((item) => (
+          <div
+            key={item.id}
+            className={`alert-card ${item.severity}`}
           >
-            <span className="scan-badge">Lê em 3s!</span>
-            <i className="fas fa-bolt"></i> Rodar Auditoria Completa Agora
-          </button>
-
-          <div className="toggle-row">
-            <span>Bloqueio Automático de PIX Agendado: {auditRules.scheduled ? 'ON' : 'OFF'}</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.scheduled}
-                onChange={() => toggleRule('scheduled')}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-        </div>
-
-        {/* Lista Dinâmica de Alertas Conectados */}
-        {visibleAlerts.length === 0 ? (
-          <div className="summary-card" style={{ textAlign: 'center' }}>
-            <div className="summary-title" style={{ justifyContent: 'center', color: 'var(--green)' }}>
-              <i className="fas fa-check-circle"></i> Nenhuma pendência neste filtro!
+            <div className="alert-top">
+              <span
+                className={`alert-badge ${
+                  item.severity === 'warning' ? 'warn' : ''
+                }`}
+              >
+                {item.badge}
+              </span>
+              <strong className="mono" style={{ fontSize: '12px' }}>
+                {item.amount}
+              </strong>
             </div>
-            <p style={{ fontSize: '10px', color: 'var(--text-light)' }}>
-              Todos os comprovantes desta categoria foram auditados e resolvidos.
-            </p>
-          </div>
-        ) : (
-          visibleAlerts.map((alert) => (
-            <div key={alert.id} className={`alert-card ${alert.severity}`}>
-              <div className="alert-title">
-                <i className={alert.icon}></i> {alert.title}
-              </div>
-              <div className="alert-subtitle">{alert.subtitle}</div>
-
-              <div
-                className={`alert-box ${alert.redBox ? 'red-text' : ''}`}
-                style={
-                  alert.redBox && alert.severity === 'warning'
-                    ? { background: '#FFF5F5', borderColor: '#FFCACA' }
-                    : undefined
+            <h4>{item.supplier}</h4>
+            <p>{item.desc}</p>
+            <div className="alert-actions">
+              <button
+                type="button"
+                className="btn-block-pix"
+                onClick={() =>
+                  onOpenModal?.(
+                    'Trava Forense Confirmada',
+                    `Pagamento de ${item.amount} mantido em quarentena até regularização.`
+                  )
                 }
               >
-                <i className={alert.boxIcon}></i>
-                <span>
-                  <strong>{alert.boxLabel}</strong> {alert.boxText}
-                </span>
-              </div>
-
-              <div className="alert-actions">
-                <button
-                  type="button"
-                  className="btn-alert-outline"
-                  onClick={() => {
-                    if (alert.assistentePreset) {
-                      onOpenAssistente(alert.assistentePreset);
-                    } else {
-                      onResolveAlert(alert.id, 'save');
-                      onOpenModal(
-                        'Duplicidade Mesclada! ✅',
-                        `Cópia excluída e R$ ${alert.amount.toLocaleString('pt-BR', {
-                          minimumFractionDigits: 2,
-                        })} adicionados à economia do mês.`
-                      );
-                    }
-                  }}
-                >
-                  <i className={alert.primaryActionIcon}></i> {alert.primaryActionLabel}
-                </button>
-                <button
-                  type="button"
-                  className="btn-alert-solid"
-                  onClick={() => {
-                    const isReject =
-                      alert.secondaryActionLabel.includes('Rejeitar') ||
-                      alert.secondaryActionLabel.includes('Bloquear');
-                    onResolveAlert(alert.id, isReject ? 'save' : 'dismiss');
-                    onOpenModal(
-                      isReject ? 'Bloqueado / Rejeitado 🛡️' : 'Pendência Resolvida ✓',
-                      isReject
-                        ? `Item bloqueado e R$ ${alert.amount.toLocaleString('pt-BR', {
-                            minimumFractionDigits: 2,
-                          })} protegidos contra prejuízo.`
-                        : 'O item foi marcado como revisado na trilha de auditoria.'
-                    );
-                  }}
-                >
-                  {alert.secondaryActionLabel} <i className={alert.secondaryActionIcon}></i>
-                </button>
-              </div>
+                Manter Bloqueio
+              </button>
+              <button
+                type="button"
+                className="btn-wa"
+                onClick={() => handleCopyContest(item.waText)}
+              >
+                <i className="fa-brands fa-whatsapp"></i> Cobrar Ajuste
+              </button>
             </div>
-          ))
-        )}
-
-        {/* Regras de Auditoria Sincronizadas com Perfil */}
-        <div className="rules-card">
-          <div className="summary-title">
-            Regras de Auditoria Automática <i className="fas fa-cog text-light"></i>
           </div>
-
-          <div className="rule-item">
-            <span>Bloquear PIX Agendado automaticamente</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.scheduled}
-                onChange={() => toggleRule('scheduled')}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-          <div className="rule-item">
-            <span>Checar CNPJ &amp; CNAE na Receita Federal</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.cnpj}
-                onChange={() => toggleRule('cnpj')}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-          <div className="rule-item">
-            <span>Detectar notas duplicadas automaticamente</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.duplicate}
-                onChange={() => toggleRule('duplicate')}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-          <div className="rule-item">
-            <span>Alertar sobrepreço acima de 10%</span>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.overprice}
-                onChange={() => toggleRule('overprice')}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-
-          <button
-            type="button"
-            className="btn-link"
-            onClick={() => onNavigate('perfil')}
-          >
-            <i className="fas fa-cog"></i> Gerenciar Regras no Perfil →
-          </button>
-        </div>
-
-        {/* Resumo Concluído */}
-        <div className="summary-card">
-          <div className="summary-title">
-            Resumo de Auditorias Concluídas <i className="fas fa-check-circle" style={{ color: 'var(--green)' }}></i>
-          </div>
-
-          <div className="summary-content">
-            <h4>
-              <i className="fas fa-check-circle"></i> 79 Recibos Aprovados sem Ressalvas
-            </h4>
-            <p>
-              <i className="far fa-clock"></i> Última varredura: Hoje às 14:33
-            </p>
-            <p>
-              Economia estimada em fraudes e erros:{' '}
-              <strong style={{ color: 'var(--green)' }}>
-                R$ {savedSavings.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-              </strong>
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="btn-export-log"
-            onClick={handleExportAuditLog}
-          >
-            Exportar Log Forense para Contador <i className="fas fa-download"></i>
-          </button>
-        </div>
-
-        {/* Chat IA */}
-        <div className="chat-bubble" onClick={() => onNavigate('assistente')} style={{ cursor: 'pointer' }}>
-          <div className="avatar">
-            <i className="fas fa-robot"></i>
-          </div>
-          <p>
-            <strong>Copiloto IA:</strong> "Quer que eu redija uma cobrança no WhatsApp para alguma dessas pendências? Toque aqui!"
-          </p>
-        </div>
+        ))}
       </div>
-
-      <BottomNav activeScreen="auditar" onNavigate={onNavigate} alertCount={alerts.length} />
     </div>
   );
 }

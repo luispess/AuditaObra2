@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) {
+export default function BottomNav({ activeScreen, onNavigate, alertCount = 3 }) {
   return (
     <nav className="bottom-nav">
       <button
@@ -8,7 +8,7 @@ export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) 
         className={`nav-item ${activeScreen === 'dashboard' ? 'active' : ''}`}
         onClick={() => onNavigate('dashboard')}
       >
-        <i className="fas fa-home"></i>
+        <i className="fa-solid fa-chart-pie"></i>
         <span>Início</span>
       </button>
 
@@ -17,7 +17,7 @@ export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) 
         className={`nav-item ${activeScreen === 'recibo' ? 'active' : ''}`}
         onClick={() => onNavigate('recibo')}
       >
-        <i className="fas fa-file-invoice"></i>
+        <i className="fa-solid fa-vault"></i>
         <span>Recibos</span>
       </button>
 
@@ -27,7 +27,7 @@ export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) 
         onClick={() => onNavigate('auditar')}
       >
         <div className="nav-item-wrapper">
-          <i className="fas fa-search"></i>
+          <i className="fa-solid fa-shield-halved"></i>
           {alertCount > 0 && <span className="nav-badge">{alertCount}</span>}
         </div>
         <span>Auditar</span>
@@ -38,7 +38,7 @@ export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) 
         className={`nav-item ${activeScreen === 'assistente' ? 'active' : ''}`}
         onClick={() => onNavigate('assistente')}
       >
-        <i className="fas fa-magic"></i>
+        <i className="fa-solid fa-wand-magic-sparkles"></i>
         <span>Assistente</span>
       </button>
 
@@ -47,7 +47,7 @@ export default function BottomNav({ activeScreen, onNavigate, alertCount = 4 }) 
         className={`nav-item ${activeScreen === 'conquistas' ? 'active' : ''}`}
         onClick={() => onNavigate('conquistas')}
       >
-        <i className="fas fa-trophy"></i>
+        <i className="fa-solid fa-trophy"></i>
         <span>Conquistas</span>
       </button>
     </nav>

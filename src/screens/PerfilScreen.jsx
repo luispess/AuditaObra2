@@ -1,287 +1,134 @@
 import React, { useState } from 'react';
-import '../styles/perfil.css';
-import BottomNav from '../components/BottomNav.jsx';
 import { syncUserWithBackend } from '../services/api.js';
+import '../styles/perfil.css';
 
-export default function PerfilScreen({
-  user,
-  auditRules,
-  onUpdateRules,
-  onUserUpdated,
-  activeAlertsCount,
-  onNavigate,
-  onLogout,
-}) {
-  const savedExtra = JSON.parse(localStorage.getItem('auditaobra_profile') || '{}');
-
-  const [name, setName] = useState(user?.name || savedExtra.name || 'Mariana Silva');
-  const [role, setRole] = useState(savedExtra.role || 'Arquiteta(o) & Urbanista');
-  const [doc, setDoc] = useState(savedExtra.doc || '');
-  const [whatsapp, setWhatsapp] = useState(user?.whatsapp || savedExtra.whatsapp || '(11) 98765-4321');
-  const [pixType, setPixType] = useState(savedExtra.pixType || 'CPF/CNPJ');
-  const [pixKey, setPixKey] = useState(user?.pix_key || savedExtra.pixKey || '');
-  const [signature, setSignature] = useState(
-    savedExtra.signature || `Atenciosamente, ${user?.name || 'Mariana Silva'} • AuditaObra`
-  );
-
-  const [toastVisible, setToastVisible] = useState(false);
+export default function PerfilScreen({ user, onUserUpdated, onNavigate, onLogout }) {
+  const [name, setName] = useState(user?.name || 'Mariana Silva');
+  const [whatsapp, setWhatsapp] = useState(user?.whatsapp || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [pixKey, setPixKey] = useState(user?.pix_key || '');
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState('');
 
-  function getInitials(n) {
-    const parts = (n || 'MS').trim().split(' ');
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
+  const initials = (name || 'MS')
+    .split(' ')
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
 
-  async function handleSave() {
+  const handleSave = async (e) => {
+    e.preventDefault();
     setSaving(true);
-    const cleanName = name.trim() || 'Mariana Silva';
-
-    const profileData = {
-      name: cleanName,
-      role,
-      doc: doc.trim(),
-      whatsapp: whatsapp.trim(),
-      pixType,
-      pixKey: pixKey.trim(),
-      signature: signature.trim(),
-      rules: {
-        scheduled: auditRules.scheduled,
-        duplicate: auditRules.duplicate,
-        cnpj: auditRules.cnpj,
-      },
-      updatedAt: new Date().toISOString(),
-    };
-    localStorage.setItem('auditaobra_profile', JSON.stringify(profileData));
-
-    const updatedUser = await syncUserWithBackend({
-      id: user?.id,
-      name: cleanName,
-      whatsapp: whatsapp.trim(),
-      email: user?.email,
-      pix_key: pixKey.trim(),
-    });
-
-    onUserUpdated(updatedUser);
-    setSaving(false);
-    setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 2500);
-  }
+    setFeedback('');
+    try {
+      const updated = await syncUserWithBackend({
+        id: user?.id || null,
+        name,
+        whatsapp,
+        email,
+        pix_key: pixKey,
+      });
+      onUserUpdated?.(updated);
+      setFeedback('Dados e Chave PIX sincronizados com o banco Neon.');
+    } catch (err) {
+      setFeedback(err.message || 'Erro ao salvar perfil.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="screen-perfil">
-      <div className={`toast-banner ${toastVisible ? 'show' : ''}`}>
-        <i className="fas fa-check-circle" style={{ color: '#55EFC4' }}></i>
-        <span>Perfil salvo e sincronizado!</span>
-      </div>
-
-      {/* CABEÇALHO DO PERFIL */}
-      <header className="profile-header">
+      <div className="profile-header">
         <div className="top-nav-row">
           <button
             type="button"
             className="icon-circle-btn"
             onClick={() => onNavigate('dashboard')}
-            title="Voltar ao Início"
           >
-            <i className="fas fa-arrow-left"></i>
+            <i className="fa-solid fa-arrow-left"></i>
           </button>
-          <span className="header-title">Meu Perfil</span>
-          <button
-            type="button"
-            className="icon-circle-btn"
-            onClick={onLogout}
-            title="Sair da Conta"
-          >
-            <i className="fas fa-sign-out-alt"></i>
-          </button>
+          <span className="header-title">Perfil &amp; Segurança</span>
+          <div style={{ width: '36px' }}></div>
         </div>
 
         <div className="user-summary">
-          <div className="avatar-box">{getInitials(name)}</div>
+          <div className="avatar-box">{initials}</div>
           <div className="user-meta">
             <h2>{name}</h2>
-            <p>{role}</p>
+            <p>{whatsapp || email || 'Conta Piloto Verificada'}</p>
             <span className="status-pill">
-              <i className="fas fa-shield-alt"></i> WhatsApp Vinculado • Fase 0
+              <i className="fa-solid fa-shield-halved"></i> NEON RLS ATIVO
             </span>
           </div>
         </div>
-      </header>
+      </div>
 
-      {/* FORMULÁRIO DE CONFIGURAÇÕES */}
-      <main className="profile-body">
-        {/* 1. IDENTIDADE PROFISSIONAL */}
-        <section className="section-card">
-          <div className="card-header">
-            <i className="fas fa-id-badge" style={{ background: 'var(--green-light)', color: 'var(--green)' }}></i>
-            <h3>Dados Profissionais</h3>
-          </div>
-
-          <div className="field-group">
-            <label htmlFor="prof-name">Nome Completo ou Nome do Escritório</label>
-            <input
-              type="text"
-              id="prof-name"
-              className="field-control"
-              placeholder="Ex: Mariana Silva Arquitetura"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-
-          <div className="two-cols">
-            <div className="field-group">
-              <label htmlFor="prof-role">Especialidade</label>
-              <select
-                id="prof-role"
-                className="field-control"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-              >
-                <option value="Arquiteta(o) & Urbanista">Arquiteta(o)</option>
-                <option value="Engenheiro(a) / Mestre de Obras">Engenheiro / Obra</option>
-                <option value="Corretor(a) de Imóveis">Corretor(a)</option>
-                <option value="Gestor(a) / Proprietário">Gestor / Proprietário</option>
-              </select>
+      <div className="profile-body">
+        <form onSubmit={handleSave}>
+          <div className="section-card">
+            <div className="card-header">
+              <i className="fa-solid fa-id-card"></i>
+              <h3>Identidade &amp; Reembolso PIX</h3>
             </div>
+
             <div className="field-group">
-              <label htmlFor="prof-doc">CAU / CREA / CRECI</label>
+              <label>Nome Completo / Escritório</label>
               <input
                 type="text"
-                id="prof-doc"
                 className="field-control"
-                placeholder="Opcional"
-                value={doc}
-                onChange={(e) => setDoc(e.target.value)}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
               />
             </div>
-          </div>
 
-          <div className="field-group">
-            <label htmlFor="prof-whatsapp">WhatsApp de Envio de Recibos</label>
-            <input
-              type="tel"
-              id="prof-whatsapp"
-              className="field-control"
-              placeholder="(11) 98765-4321"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-            />
-          </div>
-        </section>
-
-        {/* 2. REEMBOLSO E ASSINATURA */}
-        <section className="section-card">
-          <div className="card-header">
-            <i className="fas fa-wallet" style={{ background: 'var(--blue-light)', color: 'var(--blue)' }}></i>
-            <h3>Reembolso &amp; Prestação de Contas</h3>
-          </div>
-
-          <div className="two-cols">
             <div className="field-group">
-              <label htmlFor="pix-type">Tipo de Chave PIX</label>
-              <select
-                id="pix-type"
-                className="field-control"
-                value={pixType}
-                onChange={(e) => setPixType(e.target.value)}
-              >
-                <option value="CPF/CNPJ">CPF / CNPJ</option>
-                <option value="Celular">Celular</option>
-                <option value="E-mail">E-mail</option>
-                <option value="Aleatória">Chave Aleatória</option>
-              </select>
-            </div>
-            <div className="field-group">
-              <label htmlFor="pix-key">Sua Chave PIX Padrão</label>
+              <label>WhatsApp Vinculado</label>
               <input
                 type="text"
-                id="pix-key"
+                className="field-control mono"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="(11) 98765-4321"
+              />
+            </div>
+
+            <div className="field-group">
+              <label>E-mail</label>
+              <input
+                type="email"
                 className="field-control"
-                placeholder="Para receber reembolsos"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="mariana@estudioarq.com.br"
+              />
+            </div>
+
+            <div className="field-group">
+              <label>Chave PIX Padrão (para Prestação de Contas)</label>
+              <input
+                type="text"
+                className="field-control mono"
                 value={pixKey}
                 onChange={(e) => setPixKey(e.target.value)}
+                placeholder="CPF, E-mail ou Chave Aleatória"
               />
             </div>
           </div>
 
-          <div className="field-group">
-            <label htmlFor="report-signature">Assinatura Automática nos Relatórios</label>
-            <input
-              type="text"
-              id="report-signature"
-              className="field-control"
-              placeholder="Ex: Atenciosamente, Mariana Silva • AuditaObra"
-              value={signature}
-              onChange={(e) => setSignature(e.target.value)}
-            />
-          </div>
-        </section>
+          {feedback && <div className="success-box">{feedback}</div>}
 
-        {/* 3. REGRAS DE AUDITORIA FORENSE */}
-        <section className="section-card">
-          <div className="card-header">
-            <i className="fas fa-robot" style={{ background: 'var(--orange-light)', color: '#D35400' }}></i>
-            <h3>Regras do Copiloto Auditor</h3>
-          </div>
-
-          <div className="toggle-row">
-            <div className="toggle-info">
-              <h4>Bloquear PIX Agendado</h4>
-              <p>Sinaliza alerta crítico se o comprovante for agendamento</p>
-            </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.scheduled}
-                onChange={() => onUpdateRules((r) => ({ ...r, scheduled: !r.scheduled }))}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-
-          <div className="toggle-row">
-            <div className="toggle-info">
-              <h4>Detectar Nota Duplicada</h4>
-              <p>Compara hash digital e valor para impedir cobrança dupla</p>
-            </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.duplicate}
-                onChange={() => onUpdateRules((r) => ({ ...r, duplicate: !r.duplicate }))}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-
-          <div className="toggle-row">
-            <div className="toggle-info">
-              <h4>Validar CNPJ na Receita</h4>
-              <p>Verifica se o fornecedor está ativo e no CNAE compatível</p>
-            </div>
-            <label className="switch">
-              <input
-                type="checkbox"
-                checked={auditRules.cnpj}
-                onChange={() => onUpdateRules((r) => ({ ...r, cnpj: !r.cnpj }))}
-              />
-              <span className="slider"></span>
-            </label>
-          </div>
-        </section>
-
-        <button type="button" className="btn-save" onClick={handleSave} disabled={saving}>
-          <i className="fas fa-check"></i> {saving ? 'Sincronizando...' : 'Salvar Alterações do Perfil'}
-        </button>
+          <button type="submit" className="btn-save" disabled={saving}>
+            <i className="fa-solid fa-floppy-disk"></i>
+            {saving ? 'Salvando...' : 'Salvar Alterações'}
+          </button>
+        </form>
 
         <button type="button" className="btn-logout" onClick={onLogout}>
-          <i className="fas fa-sign-out-alt"></i> Encerrar Sessão neste Celular
+          <i className="fa-solid fa-right-from-bracket"></i> Encerrar Sessão Segura
         </button>
-      </main>
-
-      <BottomNav activeScreen="perfil" onNavigate={onNavigate} alertCount={activeAlertsCount} />
+      </div>
     </div>
   );
 }

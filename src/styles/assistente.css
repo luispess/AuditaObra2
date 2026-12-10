@@ -8,144 +8,149 @@
 }
 
 .screen-assistente .detail-header {
-  background: white; padding: 24px 14px 12px;
-  display: flex; justify-content: space-between; align-items: center;
-  border-bottom: 1px solid #F1F2F6; z-index: 10;
+  background: var(--navy-900);
+  color: white;
+  padding: 26px 16px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 10;
 }
 .screen-assistente .icon-btn {
-  width: 35px; height: 35px; background: transparent; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--primary); font-size: 16px; cursor: pointer; border: none;
+  width: 34px;
+  height: 34px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #34D399;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.screen-assistente .header-title-area h2 { font-size: 15px; color: var(--text-dark); font-weight: 700; display: flex; align-items: center; gap: 5px; }
-.screen-assistente .header-title-area p { font-size: 9px; color: var(--text-light); }
+.screen-assistente .header-title-area { text-align: center; }
+.screen-assistente .header-title-area h2 { font-size: 15px; font-weight: 700; }
+.screen-assistente .header-title-area p { font-size: 10px; color: #94A3B8; }
 
 .screen-assistente .content-scroll {
-  flex: 1; width: 100%; max-width: 100%; overflow-y: auto; overflow-x: hidden; padding: 15px 15px 95px;
+  flex: 1;
+  width: 100%;
+  max-width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 16px 96px;
   scrollbar-width: none;
 }
 .screen-assistente .content-scroll::-webkit-scrollbar { display: none; }
 
-.screen-assistente .card {
-  background: white; border-radius: 16px; padding: 15px;
-  box-shadow: var(--card-shadow); margin-bottom: 15px; border: 1px solid #F1F2F6;
-}
-.screen-assistente .section-title { font-size: 13px; font-weight: 700; color: var(--text-dark); margin: 15px 0 8px; display: flex; align-items: center; gap: 6px; }
-
 .screen-assistente .project-active {
-  background: var(--green-light); border: 1px solid #B8E6D9;
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 15px; border-radius: 12px; margin-bottom: 15px;
+  background: var(--navy-900);
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 14px;
+  margin-bottom: 14px;
 }
-.screen-assistente .project-active h3 { font-size: 11px; color: var(--text-dark); font-weight: 600; margin-bottom: 2px; }
-.screen-assistente .project-active p { font-size: 9px; color: var(--text-light); }
-.screen-assistente .btn-swap {
-  background: var(--green); color: white; border: none; padding: 6px 12px;
-  border-radius: 8px; font-size: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;
+.screen-assistente .project-active h3 { font-size: 12px; font-weight: 700; }
+.screen-assistente .project-active p { font-size: 9.5px; color: #34D399; }
+
+.screen-assistente .templates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 16px;
 }
 
-.screen-assistente .templates-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
 .screen-assistente .template-card {
-  padding: 12px; border-radius: 12px; border: 1px solid;
-  display: flex; flex-direction: column; gap: 6px; cursor: pointer; position: relative;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-subtle);
+  background: white;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
 }
 .screen-assistente .template-card.active {
-  border-color: var(--green); background: var(--green-light); box-shadow: 0 4px 10px rgba(0, 184, 148, 0.12);
+  border-color: var(--emerald);
+  background: var(--green-light);
 }
-.screen-assistente .template-card.t1 { border-color: #B8E6D9; background: #F4FDF9; color: var(--green); }
-.screen-assistente .template-card.t2 { border-color: #FEE4B8; background: #FFFBF4; color: #d67e10; }
-.screen-assistente .template-card.t3 { border-color: #E2E8F0; background: #F8F9FA; color: var(--text-dark); }
-.screen-assistente .template-card.t4 { border-color: #E8D5F5; background: #FAF5FC; color: var(--purple); }
-.screen-assistente .template-card i { font-size: 16px; margin-bottom: 4px; }
-.screen-assistente .template-card h4 { font-size: 10px; font-weight: 600; line-height: 1.2; }
-.screen-assistente .template-card p { font-size: 8px; color: var(--text-light); line-height: 1.2; }
+.screen-assistente .template-card i {
+  font-size: 16px;
+  color: var(--emerald);
+}
+.screen-assistente .template-card h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+.screen-assistente .template-card p {
+  font-size: 9px;
+  color: var(--text-light);
+  line-height: 1.3;
+}
 
-.screen-assistente .doc-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.screen-assistente .doc-user { display: flex; align-items: center; gap: 8px; }
-.screen-assistente .doc-avatar { width: 28px; height: 28px; border-radius: 50%; background: #ddd; display: flex; align-items: center; justify-content: center; font-size: 12px; }
-.screen-assistente .doc-user-info h4 { font-size: 11px; color: var(--text-dark); font-weight: 600; }
-.screen-assistente .doc-user-info p { font-size: 8px; color: var(--text-light); }
+.screen-assistente .card {
+  background: white;
+  border-radius: 18px;
+  padding: 15px;
+  box-shadow: var(--card-shadow);
+  margin-bottom: 14px;
+  border: 1px solid var(--border-subtle);
+}
+
+.screen-assistente .doc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
 
 .screen-assistente .tone-tags { display: flex; gap: 5px; }
 .screen-assistente .tone-tag {
-  font-size: 8px; font-weight: 600; padding: 3px 8px; border-radius: 10px;
-  border: 1px solid #E2E8F0; background: white; color: var(--text-light); cursor: pointer;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: white;
+  color: var(--text-light);
+  cursor: pointer;
 }
-.screen-assistente .tone-tag.active { background: var(--green); color: white; border-color: var(--green); }
+.screen-assistente .tone-tag.active {
+  background: var(--navy-900);
+  color: white;
+  border-color: var(--navy-900);
+}
 
 .screen-assistente .preview-box {
-  background: var(--bg-color); padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0;
-  font-size: 10px; color: var(--text-dark); line-height: 1.5; margin-bottom: 12px; white-space: pre-line;
+  background: #F8FAFC;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-dark);
+  line-height: 1.55;
+  margin-bottom: 12px;
+  white-space: pre-line;
 }
 
-.screen-assistente .attachments { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 15px; }
-.screen-assistente .attachment-pill {
-  display: flex; align-items: center; gap: 4px; font-size: 8px; padding: 4px 8px;
-  background: white; border: 1px solid #E2E8F0; border-radius: 6px; color: var(--text-dark);
+.screen-assistente .btn-copy-wa {
+  width: 100%;
+  background: var(--emerald-gradient);
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
 }
-
-.screen-assistente .doc-actions { display: flex; gap: 8px; }
-.screen-assistente .btn-doc {
-  flex: 1; padding: 10px; border-radius: 8px; font-size: 9px; font-weight: 600;
-  cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 4px; border: 1px solid;
-}
-.screen-assistente .btn-doc.primary { background: var(--green); color: white; border-color: var(--green); }
-.screen-assistente .btn-doc.secondary { background: white; color: var(--text-dark); border-color: #E2E8F0; }
-
-.screen-assistente .chat-input-wrapper { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
-.screen-assistente .chat-input {
-  flex: 1; background: white; border: 1px solid #E2E8F0; border-radius: 20px;
-  display: flex; align-items: center; padding: 8px 12px; gap: 8px;
-}
-.screen-assistente .chat-input input { flex: 1; border: none; background: transparent; font-size: 10px; outline: none; color: var(--text-dark); }
-.screen-assistente .btn-send-circle {
-  background: var(--green); color: white; border-radius: 50%; width: 32px; height: 32px;
-  display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; border: none;
-}
-.screen-assistente .audio-link { font-size: 9px; color: var(--green); display: flex; align-items: center; gap: 4px; margin-bottom: 15px; margin-left: 5px; cursor: pointer; }
-
-.screen-assistente .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F1F2F6; font-size: 11px; color: var(--text-dark); }
-.screen-assistente .toggle-row:last-child { border-bottom: none; }
-.screen-assistente .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
-.screen-assistente .switch input { opacity: 0; width: 0; height: 0; }
-.screen-assistente .slider { position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .4s; border-radius: 34px; }
-.screen-assistente .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
-.screen-assistente input:checked + .slider { background-color: var(--green); }
-.screen-assistente input:checked + .slider:before { transform: translateX(16px); }
-
-.screen-assistente .receipt-check { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #F1F2F6; }
-.screen-assistente .receipt-check:last-child { border-bottom: none; }
-.screen-assistente .receipt-left { display: flex; align-items: center; gap: 10px; }
-.screen-assistente .checkbox-custom {
-  width: 18px; height: 18px; border-radius: 4px; border: 2px solid #D1D8E0;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.screen-assistente .checkbox-custom.checked { background: var(--green); border-color: var(--green); color: white; font-size: 10px; }
-.screen-assistente .receipt-info h4 { font-size: 11px; color: var(--text-dark); font-weight: 600; }
-.screen-assistente .receipt-badge { font-size: 8px; padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-top: 3px; display: inline-block; }
-.screen-assistente .badge-green { background: var(--green-light); color: var(--green); }
-.screen-assistente .badge-orange { background: var(--orange-light); color: #d67e10; }
-.screen-assistente .receipt-value { font-size: 11px; font-weight: 700; color: var(--text-dark); }
-
-.screen-assistente .channels-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.screen-assistente .btn-channel {
-  flex: 1; min-width: 45%; padding: 8px 10px; border-radius: 8px; border: 1px solid #E2E8F0;
-  background: white; font-size: 9px; font-weight: 600; color: var(--text-dark);
-  display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-}
-
-.screen-assistente .history-item { border-bottom: 1px solid #F1F2F6; padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
-.screen-assistente .history-item:last-child { border-bottom: none; }
-.screen-assistente .history-info h4 { font-size: 10px; color: var(--text-dark); font-weight: 600; margin-bottom: 2px; }
-.screen-assistente .history-info p { font-size: 9px; color: var(--text-light); }
-.screen-assistente .history-badge { font-size: 8px; font-weight: 600; padding: 3px 8px; border-radius: 10px; }
-
-.screen-assistente .chat-bubble {
-  background: white; border-radius: 16px; padding: 12px;
-  box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 10px; border: 1px solid #F1F2F6; margin-top: 15px;
-}
-.screen-assistente .chat-bubble .avatar {
-  width: 30px; height: 30px; background: var(--primary-gradient); border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; color: white; font-size: 14px;
-}
-.screen-assistente .chat-bubble p { font-size: 9px; color: var(--text-dark); line-height: 1.3; }

@@ -1,199 +1,132 @@
 import React, { useState, useEffect, useRef } from 'react';
-import '../styles/splash.css';
 import { syncUserWithBackend } from '../services/api.js';
+import '../styles/splash.css';
 
 export default function SplashLoginScreen({ onLoginSuccess }) {
-  const [splashDone, setSplashDone] = useState(false);
-  const [loaderWidth, setLoaderWidth] = useState('0%');
-  const [splashText, setSplashText] = useState('Iniciando auditoria forense...');
-
+  const [showSplash, setShowSplash] = useState(true);
+  const [progress, setProgress] = useState(25);
   const [channel, setChannel] = useState('whatsapp');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [step, setStep] = useState('identify');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [errorMsg, setErrorMsg] = useState('');
+  const [contact, setContact] = useState('');
+  const [step, setStep] = useState('contact'); // 'contact' | 'otp'
+  const [otp, setOtp] = useState(['4', '8', '2', '9']);
   const [loading, setLoading] = useState(false);
-
+  const [error, setError] = useState('');
   const otpRefs = useRef([]);
 
   useEffect(() => {
-    const t1 = setTimeout(() => setLoaderWidth('100%'), 80);
-    const t2 = setTimeout(() => setSplashText('Verificando sessão do dispositivo...'), 850);
-    const t3 = setTimeout(() => setSplashDone(true), 1750);
+    const t1 = setTimeout(() => setProgress(100), 120);
+    const t2 = setTimeout(() => setShowSplash(false), 1450);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
-      clearTimeout(t3);
     };
   }, []);
 
-  function maskPhone(raw) {
-    let v = raw.replace(/\D/g, '');
-    if (v.length > 11) v = v.slice(0, 11);
-    if (v.length > 6) return `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
-    if (v.length > 2) return `(${v.slice(0, 2)}) ${v.slice(2)}`;
-    if (v.length > 0) return `(${v}`;
-    return '';
-  }
-
-  function handleSendOtp() {
-    setErrorMsg('');
-    if (channel === 'whatsapp') {
-      if (phone.replace(/\D/g, '').length < 10) {
-        return setErrorMsg('Digite um número de WhatsApp válido com DDD.');
-      }
-    } else {
-      if (!email.includes('@') || !email.includes('.')) {
-        return setErrorMsg('Digite um endereço de e-mail válido.');
-      }
+  const handleRequestCode = (e) => {
+    e.preventDefault();
+    setError('');
+    if (!contact.trim()) {
+      setError(
+        channel === 'whatsapp'
+          ? 'Informe seu número de WhatsApp com DDD.'
+          : 'Informe seu e-mail profissional.'
+      );
+      return;
     }
     setStep('otp');
-    setTimeout(() => otpRefs.current[0]?.focus(), 50);
-  }
+  };
 
-  function handleOtpChange(idx, val) {
-    const clean = val.replace(/\D/g, '').slice(-1);
-    const next = [...otpDigits];
-    next[idx] = clean;
-    setOtpDigits(next);
-    if (clean && idx < 5) {
-      otpRefs.current[idx + 1]?.focus();
+  const handleOtpChange = (index, value) => {
+    const digit = value.replace(/\D/g, '').slice(-1);
+    const next = [...otp];
+    next[index] = digit;
+    setOtp(next);
+    if (digit && index < 3 && otpRefs.current[index + 1]) {
+      otpRefs.current[index + 1].focus();
     }
-  }
+  };
 
-  function handleOtpKeyDown(idx, e) {
-    if (e.key === 'Backspace' && !otpDigits[idx] && idx > 0) {
-      otpRefs.current[idx - 1]?.focus();
-    }
-  }
-
-  function handleOtpPaste(e) {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    const pasted = (e.clipboardData || window.clipboardData)
-      .getData('text')
-      .replace(/\D/g, '')
-      .slice(0, 6);
-    if (!pasted) return;
-    const next = ['', '', '', '', '', ''];
-    pasted.split('').forEach((c, i) => {
-      next[i] = c;
-    });
-    setOtpDigits(next);
-    otpRefs.current[Math.min(pasted.length, 5)]?.focus();
-  }
+    setError('');
+    if (otp.join('').length < 4) {
+      setError('Digite os 4 dígitos do código de verificação.');
+      return;
+    }
 
-  async function completeLogin(userPayload, contactLabel, authChannel) {
     setLoading(true);
     try {
-      const savedUser = await syncUserWithBackend(userPayload);
-      localStorage.setItem(
-        'auditaobra_session',
-        JSON.stringify({
-          name: savedUser.name || userPayload.name,
-          contact: contactLabel,
-          channel: authChannel,
-          loggedAt: new Date().toISOString(),
-        })
-      );
-      onLoginSuccess(savedUser);
+      const payload = {
+        name: name.trim() || 'Mariana Silva',
+        whatsapp: channel === 'whatsapp' ? contact.trim() : null,
+        email: channel === 'email' ? contact.trim() : null,
+      };
+      const user = await syncUserWithBackend(payload);
+      localStorage.setItem('auditaobra_session', 'active');
+      onLoginSuccess(user);
     } catch (err) {
-      setErrorMsg(err.message || 'Erro ao validar acesso.');
+      setError(err.message || 'Falha na autenticação.');
     } finally {
       setLoading(false);
     }
-  }
-
-  async function handleVerifyOtp() {
-    const code = otpDigits.join('');
-    if (code.length < 6) {
-      return setErrorMsg('Digite os 6 números do código para continuar.');
-    }
-
-    setErrorMsg('');
-    const finalName = name.trim() || 'Mariana Silva';
-    await completeLogin(
-      {
-        name: finalName,
-        whatsapp: channel === 'whatsapp' ? phone : null,
-        email: channel === 'email' ? email : null,
-      },
-      channel === 'whatsapp' ? phone : email,
-      channel
-    );
-  }
-
-  async function handleDemoQuickLogin() {
-    setErrorMsg('');
-    await completeLogin(
-      {
-        name: name.trim() || 'Mariana Silva',
-        whatsapp: '(11) 98765-4321',
-        email: 'mariana@auditaobra.com.br',
-      },
-      '(11) 98765-4321',
-      'demo'
-    );
-  }
+  };
 
   return (
     <div className="screen-splash">
-      {/* 1. SPLASH SCREEN */}
-      <section className={`splash-screen ${splashDone ? 'hidden' : ''}`}>
+      <div className={`splash-screen ${!showSplash ? 'hidden' : ''}`}>
         <div className="splash-top-badge">
-          <i className="fas fa-lock"></i> Ambiente Protegido • LGPD
+          <i className="fa-solid fa-shield-halved"></i> AUDITORIA FORENSE • LGPD
         </div>
 
         <div className="splash-center">
           <div className="mascot-ring">
-            <i className="fas fa-robot"></i>
-            <span className="shield-pin">
-              <i className="fas fa-shield-alt"></i>
-            </span>
+            <i className="fa-solid fa-hard-hat main-icon"></i>
+            <div className="shield-pin">
+              <i className="fa-solid fa-check"></i>
+            </div>
           </div>
           <h1>AuditaObra</h1>
-          <p>Seu Copiloto de Obra &amp; Imóvel</p>
+          <p>Seu Copiloto de Obra &amp; Imóvel • Blindagem financeira contra fraudes e PIX agendado.</p>
         </div>
 
         <div className="splash-footer">
           <div className="loader-track">
-            <div className="loader-fill" style={{ width: loaderWidth }}></div>
+            <div className="loader-fill" style={{ width: `${progress}%` }}></div>
           </div>
           <div className="splash-status">
-            <i className="fas fa-circle-notch fa-spin"></i>
-            <span>{splashText}</span>
+            <i className="fa-solid fa-lock"></i>
+            <span>Conectando cofre criptografado Neon RLS...</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* 2. CABEÇALHO DO LOGIN */}
-      <header className="login-header">
+      <div className="login-header">
         <div className="brand-row">
           <div className="brand-avatar">
-            <i className="fas fa-robot"></i>
+            <i className="fa-solid fa-shield-halved"></i>
           </div>
           <div>
             <h2>AuditaObra</h2>
             <p>Seu Copiloto de Obra &amp; Imóvel</p>
           </div>
         </div>
+
         <div className="security-banner">
-          <i className="fas fa-shield-alt" style={{ fontSize: '15px' }}></i>
+          <i className="fa-solid fa-fingerprint" style={{ color: '#34D399', fontSize: '16px' }}></i>
           <span>
-            <strong>Acesso sem senha (OTP):</strong> vincule seu WhatsApp para enviar recibos direto da obra com isolamento total de dados.
+            Acesso protegido por código único (OTP) e isolamento de dados por conta.
           </span>
         </div>
-      </header>
+      </div>
 
-      {/* 3. CORPO DO LOGIN */}
-      <main className="login-body">
-        <div>
-          {step === 'identify' ? (
-            <div className="card">
-              <h3 className="step-title">Entrar ou Criar Conta</h3>
+      <div className="login-body">
+        <div className="card">
+          {step === 'contact' ? (
+            <form onSubmit={handleRequestCode}>
+              <h3 className="step-title">Entrar no Cofre de Obras</h3>
               <p className="step-subtitle">
-                Escolha como deseja receber seu código de acesso rápido de 6 dígitos.
+                Escolha o canal para receber seu código de acesso instantâneo.
               </p>
 
               <div className="channel-tabs">
@@ -202,174 +135,99 @@ export default function SplashLoginScreen({ onLoginSuccess }) {
                   className={`channel-tab ${channel === 'whatsapp' ? 'active' : ''}`}
                   onClick={() => {
                     setChannel('whatsapp');
-                    setErrorMsg('');
+                    setContact('');
+                    setError('');
                   }}
                 >
-                  <i className="fab fa-whatsapp"></i> WhatsApp
+                  <i className="fa-brands fa-whatsapp"></i> WhatsApp
                 </button>
                 <button
                   type="button"
                   className={`channel-tab ${channel === 'email' ? 'active' : ''}`}
                   onClick={() => {
                     setChannel('email');
-                    setErrorMsg('');
+                    setContact('');
+                    setError('');
                   }}
                 >
-                  <i className="far fa-envelope"></i> E-mail
+                  <i className="fa-regular fa-envelope"></i> E-mail
                 </button>
               </div>
 
-              {channel === 'whatsapp' ? (
-                <div className="input-group">
-                  <label htmlFor="phone-input">Número do WhatsApp (com DDD)</label>
-                  <div className="input-box">
-                    <i className="fab fa-whatsapp"></i>
-                    <input
-                      type="tel"
-                      id="phone-input"
-                      placeholder="(11) 98765-4321"
-                      maxLength={15}
-                      value={phone}
-                      onChange={(e) => setPhone(maskPhone(e.target.value))}
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="input-group">
-                  <label htmlFor="email-input">E-mail Profissional</label>
-                  <div className="input-box">
-                    <i className="far fa-envelope"></i>
-                    <input
-                      type="email"
-                      id="email-input"
-                      placeholder="mariana@arquitetura.com.br"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="input-group">
-                <label htmlFor="name-input">Seu Nome ou Escritório (opcional no 1º acesso)</label>
-                <div className="input-box">
-                  <i className="far fa-user"></i>
-                  <input
-                    type="text"
-                    id="name-input"
-                    placeholder="Ex: Mariana Silva"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
+              <div className="field-group">
+                <label>Seu Nome ou Escritório</label>
+                <input
+                  type="text"
+                  className="field-control"
+                  placeholder="Ex: Arq. Mariana Silva"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
               </div>
 
-              {errorMsg && <p className="error-msg">{errorMsg}</p>}
+              <div className="field-group">
+                <label>{channel === 'whatsapp' ? 'WhatsApp com DDD' : 'E-mail Profissional'}</label>
+                <input
+                  type={channel === 'whatsapp' ? 'tel' : 'email'}
+                  className="field-control"
+                  placeholder={
+                    channel === 'whatsapp' ? '(11) 98765-4321' : 'mariana@estudioarq.com.br'
+                  }
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                />
+              </div>
 
-              <button type="button" className="btn-primary" onClick={handleSendOtp}>
-                Receber Código de Acesso <i className="fas fa-arrow-right"></i>
-              </button>
+              {error && <div className="error-box">{error}</div>}
 
-              <button
-                type="button"
-                className="btn-demo-quick"
-                onClick={handleDemoQuickLogin}
-                disabled={loading}
-              >
-                <i className="fas fa-bolt"></i> Entrar Direto no Modo Demo (Fase 0)
+              <button type="submit" className="btn-primary">
+                <i className="fa-solid fa-paper-plane"></i> Enviar Código OTP
               </button>
-            </div>
+            </form>
           ) : (
-            <div className="card">
-              <h3 className="step-title">Confirme seu Código 🔐</h3>
+            <form onSubmit={handleVerifyOtp}>
+              <h3 className="step-title">Confirmar Código OTP</h3>
               <p className="step-subtitle">
-                Enviamos um código de 6 dígitos para <strong>{channel === 'whatsapp' ? phone : email}</strong>.
+                Enviamos um código de 4 dígitos para <strong>{contact}</strong>.
               </p>
 
-              <div className="otp-grid" onPaste={handleOtpPaste}>
-                {otpDigits.map((digit, idx) => (
+              <div className="otp-grid">
+                {otp.map((digit, idx) => (
                   <input
                     key={idx}
                     ref={(el) => (otpRefs.current[idx] = el)}
                     type="text"
                     inputMode="numeric"
                     maxLength={1}
-                    className="otp-input"
+                    className="otp-box"
                     value={digit}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
-                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                   />
                 ))}
               </div>
 
-              <div className="demo-hint">
-                <i className="fas fa-info-circle" style={{ marginTop: '2px' }}></i>
-                <span>
-                  <strong>Fase 0 (Teste Local):</strong> digite qualquer 6 números (ex: <code>123456</code>) para validar a entrada.
-                </span>
-              </div>
+              {error && <div className="error-box">{error}</div>}
 
-              {errorMsg && <p className="error-msg">{errorMsg}</p>}
+              <button type="submit" className="btn-primary" disabled={loading}>
+                <i className="fa-solid fa-unlock-keyhole"></i>
+                {loading ? 'Autenticando...' : 'Validar e Acessar Painel'}
+              </button>
 
               <button
                 type="button"
-                className="btn-primary"
-                onClick={handleVerifyOtp}
-                disabled={loading}
+                className="btn-secondary"
+                onClick={() => setStep('contact')}
               >
-                {loading ? 'Conectando...' : 'Validar e Entrar no Painel'}{' '}
-                <i className="fas fa-check-circle"></i>
+                Alterar número ou e-mail
               </button>
-
-              <div className="link-row">
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => {
-                    setStep('identify');
-                    setErrorMsg('');
-                  }}
-                >
-                  ← Alterar contato
-                </button>
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => setErrorMsg('Novo código enviado! Digite qualquer 6 dígitos.')}
-                >
-                  Reenviar código
-                </button>
-              </div>
-            </div>
+            </form>
           )}
-
-          {/* PILARES DO APP */}
-          <div className="trust-list">
-            <div className="trust-item">
-              <div className="trust-icon" style={{ background: 'var(--green-light)', color: 'var(--green)' }}>
-                <i className="fas fa-search-dollar"></i>
-              </div>
-              <div>
-                <h4>Auditoria Forense Automática</h4>
-                <p>Detecta PIX agendado, nota duplicada e CNPJ inapto</p>
-              </div>
-            </div>
-            <div className="trust-item">
-              <div className="trust-icon" style={{ background: 'var(--blue-light)', color: 'var(--blue)' }}>
-                <i className="fas fa-file-invoice"></i>
-              </div>
-              <div>
-                <h4>Prestação de Contas Pronta</h4>
-                <p>Relatórios organizados por obra para enviar ao cliente</p>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <p className="lgpd-note">
-          Ao continuar, você concorda com o tratamento seguro dos comprovantes conforme a LGPD. Nenhum dado é compartilhado sem sua autorização.
+        <p className="lgpd-foot">
+          <i className="fa-solid fa-shield-check"></i> Criptografia SHA-256 • PostgreSQL RLS • Zero Custo
         </p>
-      </main>
+      </div>
     </div>
   );
 }

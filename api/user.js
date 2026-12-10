@@ -1,21 +1,19 @@
-import { getSql, ensureSchema } from './_db.js';
+import { neon } from '@neondatabase/serverless';
 
 export default async function handler(req, res) {
-  const sql = getSql();
-  if (!sql) {
+  if (!process.env.DATABASE_URL) {
     return res.status(500).json({ error: 'Variável DATABASE_URL não configurada na Vercel.' });
   }
 
-  try {
-    await ensureSchema(sql);
+  const sql = neon(process.env.DATABASE_URL);
 
+  try {
     if (req.method === 'GET') {
       const { contact } = req.query;
       if (!contact) {
         const check = await sql`SELECT NOW() AS server_time`;
         return res.status(200).json({ ok: true, db_time: check[0].server_time });
       }
-
       const rows = await sql`
         SELECT id, name, whatsapp, email, pix_key, created_at
         FROM users
@@ -30,16 +28,15 @@ export default async function handler(req, res) {
       const cleanName = (name || 'Mariana Silva').trim();
       const cleanWhatsapp = whatsapp ? whatsapp.trim() : null;
       const cleanEmail = email ? email.trim().toLowerCase() : null;
-      const cleanPix = pix_key !== undefined && pix_key !== null ? pix_key.trim() : null;
+      const cleanPix = pix_key ? pix_key.trim() : null;
 
       if (id) {
         const updated = await sql`
           UPDATE users
-          SET
-            name = ${cleanName},
-            whatsapp = COALESCE(${cleanWhatsapp}, whatsapp),
-            email = COALESCE(${cleanEmail}, email),
-            pix_key = COALESCE(${cleanPix}, pix_key)
+          SET name = ${cleanName},
+              whatsapp = COALESCE(${cleanWhatsapp}, whatsapp),
+              email = COALESCE(${cleanEmail}, email),
+              pix_key = ${cleanPix}
           WHERE id = ${id}::uuid
           RETURNING id, name, whatsapp, email, pix_key
         `;
@@ -50,10 +47,8 @@ export default async function handler(req, res) {
         const result = await sql`
           INSERT INTO users (name, whatsapp, pix_key)
           VALUES (${cleanName}, ${cleanWhatsapp}, ${cleanPix})
-          ON CONFLICT (whatsapp)
-          DO UPDATE SET
-            name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name),
-            pix_key = COALESCE(${cleanPix}, users.pix_key)
+          ON CONFLICT (whatsapp) DO UPDATE
+            SET name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name)
           RETURNING id, name, whatsapp, email, pix_key
         `;
         return res.status(200).json({ user: result[0] });
@@ -63,10 +58,8 @@ export default async function handler(req, res) {
         const result = await sql`
           INSERT INTO users (name, email, pix_key)
           VALUES (${cleanName}, ${cleanEmail}, ${cleanPix})
-          ON CONFLICT (email)
-          DO UPDATE SET
-            name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name),
-            pix_key = COALESCE(${cleanPix}, users.pix_key)
+          ON CONFLICT (email) DO UPDATE
+            SET name = COALESCE(NULLIF(${cleanName}, 'Mariana Silva'), users.name)
           RETURNING id, name, whatsapp, email, pix_key
         `;
         return res.status(200).json({ user: result[0] });

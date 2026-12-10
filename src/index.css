@@ -1,31 +1,47 @@
 :root {
-  --primary: #6C5CE7;
-  --primary-gradient: linear-gradient(135deg, #6C5CE7, #a29bfe);
-  --brand-gradient: linear-gradient(145deg, #00B894 0%, #00997B 50%, #6C5CE7 100%);
-  --accent: #FF4081;
-  --accent-gradient: linear-gradient(135deg, #FF4081, #ff80ab);
-  --bg-color: #F8F9FA;
-  --text-dark: #2D3436;
-  --text-light: #636E72;
+  --navy-950: #090E1A;
+  --navy-900: #0F172A;
+  --navy-800: #1E293B;
+  --navy-700: #334155;
+  --primary: #0F172A;
+  --primary-gradient: linear-gradient(155deg, #0F172A 0%, #1E293B 58%, #064E3B 100%);
+  --brand-gradient: linear-gradient(145deg, #0F172A 0%, #064E3B 52%, #00B894 100%);
+  --emerald-gradient: linear-gradient(135deg, #059669 0%, #00B894 100%);
+  --accent: #EF4444;
+  --accent-gradient: linear-gradient(135deg, #EF4444, #F97316);
+  --bg-color: #F1F5F9;
+  --surface: #FFFFFF;
+  --border-subtle: #E2E8F0;
+  --text-dark: #0F172A;
+  --text-light: #64748B;
   --green: #00B894;
-  --green-light: #E6F8F4;
-  --orange: #FDCB6E;
-  --orange-light: #FFF5E6;
-  --red: #FF7675;
-  --red-light: #FFECEC;
-  --blue: #0984e3;
-  --blue-light: #E3F2FD;
-  --purple: #9B59B6;
-  --purple-light: #F3E8FF;
-  --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --emerald: #059669;
+  --green-light: #ECFDF5;
+  --green-border: #A7F3D0;
+  --orange: #F59E0B;
+  --orange-light: #FFFBEB;
+  --red: #EF4444;
+  --red-light: #FEF2F2;
+  --blue: #0284C7;
+  --blue-light: #F0F9FF;
+  --purple: #7C3AED;
+  --purple-light: #F5F3FF;
+  --card-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --font-sans: 'Plus Jakarta Sans', 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
 }
 
 *, *::before, *::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 html, body, #root {
@@ -37,7 +53,7 @@ html, body, #root {
 }
 
 body {
-  background-color: #e0e5ec;
+  background: radial-gradient(circle at 20% 20%, #1E293B 0%, #090E1A 100%);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -58,10 +74,11 @@ body {
   max-height: 100dvh;
   background-color: var(--bg-color);
   border-radius: 40px;
+  border: 6px solid #1E293B;
   overflow: hidden;
   overflow-x: hidden;
   position: relative;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
 }
@@ -74,7 +91,7 @@ body {
 @media (max-width: 480px) {
   html, body, #root {
     display: block;
-    background-color: var(--bg-color);
+    background: var(--bg-color);
     width: 100%;
     max-width: 100vw;
     overflow-x: hidden;
@@ -86,11 +103,12 @@ body {
     height: 100dvh;
     max-height: none;
     border-radius: 0;
+    border: none;
     box-shadow: none;
   }
 }
 
-/* Shared Bottom Nav (5 tabs travadas na largura da tela + safe area Android/iOS) */
+/* Fintech Bottom Navigation */
 .bottom-nav {
   position: absolute;
   bottom: 0;
@@ -99,15 +117,16 @@ body {
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  height: calc(74px + env(safe-area-inset-bottom, 0px));
-  padding: 4px 4px env(safe-area-inset-bottom, 0px);
-  background: white;
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 8px env(safe-area-inset-bottom, 0px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
-  border-top: 1px solid #F1F2F6;
-  border-radius: 26px 26px 0 0;
-  box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.05);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -8px 25px rgba(15, 23, 42, 0.06);
   z-index: 20;
 }
 
@@ -119,38 +138,45 @@ body {
     bottom: 0;
     width: 100%;
     max-width: 100vw;
-    border-radius: 22px 22px 0 0;
+    border-radius: 20px 20px 0 0;
   }
 }
 
 .nav-item {
-  color: #B2BEC3;
-  font-size: 18px;
+  color: #94A3B8;
+  font-size: 17px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
-  transition: 0.25s;
+  transition: all 0.22s ease;
   background: none;
   border: none;
   min-width: 0;
-  padding: 4px 2px;
+  padding: 6px 2px;
+  border-radius: 14px;
 }
 
 .nav-item span {
-  font-size: 9px;
-  font-weight: 500;
+  font-size: 9.5px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  letter-spacing: -0.1px;
 }
 
 .nav-item.active {
-  color: var(--green);
-  font-weight: 600;
+  color: var(--emerald);
+  background: var(--green-light);
+}
+
+.nav-item.active span {
+  color: var(--navy-900);
+  font-weight: 700;
 }
 
 .nav-item-wrapper {
@@ -161,15 +187,17 @@ body {
 }
 
 .nav-badge {
-  background: var(--accent);
+  background: var(--red);
   color: white;
+  font-family: var(--font-mono);
   font-size: 8px;
-  font-weight: bold;
+  font-weight: 700;
   padding: 1px 5px;
   border-radius: 10px;
   position: absolute;
   top: -5px;
-  right: -10px;
+  right: -11px;
+  border: 1.5px solid white;
 }
 
 /* Shared Interactive Modal */
@@ -178,8 +206,8 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(5px);
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(6px);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -187,7 +215,7 @@ body {
   padding: 16px;
   opacity: 0;
   pointer-events: none;
-  transition: 0.3s;
+  transition: 0.25s ease;
 }
 
 @media (max-width: 480px) {
@@ -206,12 +234,14 @@ body {
 .modal-content {
   background: white;
   width: 100%;
-  max-width: 340px;
-  padding: 25px;
-  border-radius: 25px;
+  max-width: 350px;
+  padding: 24px 20px;
+  border-radius: 24px;
+  border: 1px solid var(--border-subtle);
   text-align: center;
-  transform: scale(0.85);
-  transition: 0.3s;
+  transform: scale(0.92);
+  transition: 0.25s ease;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
 }
 
 .modal-overlay.active .modal-content {
@@ -219,13 +249,21 @@ body {
 }
 
 .modal-icon {
-  font-size: 40px;
-  color: var(--primary);
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--green-light);
+  color: var(--emerald);
+  font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 12px;
 }
 
 .modal-content h2 {
   font-size: 16px;
+  font-weight: 700;
   color: var(--text-dark);
   margin-bottom: 8px;
 }
@@ -234,16 +272,17 @@ body {
   font-size: 12px;
   color: var(--text-light);
   margin-bottom: 18px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .btn-close {
-  background: var(--primary);
+  background: var(--navy-900);
   color: white;
   border: none;
-  padding: 12px 25px;
+  padding: 12px 24px;
   border-radius: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   width: 100%;
   cursor: pointer;
 }

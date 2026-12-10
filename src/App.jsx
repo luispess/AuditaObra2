@@ -2,10 +2,8 @@ import React, { useState, useEffect } from 'react';
 import {
   getCachedUser,
   clearCachedUser,
-  DEFAULT_PROJECTS,
-  DEFAULT_RECEIPTS,
-  DEFAULT_ALERTS,
   fetchProjects,
+  fetchReceipts,
 } from './services/api.js';
 import SplashLoginScreen from './screens/SplashLoginScreen.jsx';
 import DashboardScreen from './screens/DashboardScreen.jsx';
@@ -14,213 +12,144 @@ import AuditarScreen from './screens/AuditarScreen.jsx';
 import AssistenteScreen from './screens/AssistenteScreen.jsx';
 import ConquistasScreen from './screens/ConquistasScreen.jsx';
 import PerfilScreen from './screens/PerfilScreen.jsx';
+import BottomNav from './components/BottomNav.jsx';
+import './App.css';
 
 export default function App() {
   const [user, setUser] = useState(() => getCachedUser());
-  const [activeScreen, setActiveScreen] = useState('dashboard');
-  const [modal, setModal] = useState({ open: false, title: '', desc: '' });
-
-  const [projects, setProjects] = useState(DEFAULT_PROJECTS);
-  const [selectedProjectId, setSelectedProjectId] = useState(DEFAULT_PROJECTS[0].id);
-
-  const [receipts, setReceipts] = useState(DEFAULT_RECEIPTS);
-  const [selectedReceiptId, setSelectedReceiptId] = useState(DEFAULT_RECEIPTS[0].id);
-
-  const [alerts, setAlerts] = useState(DEFAULT_ALERTS);
-  const [savedSavings, setSavedSavings] = useState(1150);
-
-  const [assistentePreset, setAssistentePreset] = useState(null);
-
-  const [auditRules, setAuditRules] = useState(() => {
-    const saved = JSON.parse(localStorage.getItem('auditaobra_profile') || '{}');
-    return {
-      scheduled: saved.rules?.scheduled !== false,
-      duplicate: saved.rules?.duplicate !== false,
-      cnpj: saved.rules?.cnpj !== false,
-      overprice: true,
-      personal: true,
-    };
-  });
+  const [activeScreen, setActiveScreen] = useState(() =>
+    getCachedUser() ? 'dashboard' : 'login'
+  );
+  const [projects, setProjects] = useState([]);
+  const [receipts, setReceipts] = useState([]);
+  const [activeProjectId, setActiveProjectId] = useState(null);
+  const [modal, setModal] = useState({ open: false, title: '', body: '' });
 
   useEffect(() => {
-    if (!user) return;
-    fetchProjects(user.id).then((extraProjects) => {
-      if (extraProjects.length > 0) {
-        setProjects([...extraProjects, ...DEFAULT_PROJECTS]);
+    if (!user?.id) return;
+    let mounted = true;
+    Promise.all([fetchProjects(user.id), fetchReceipts(user.id)]).then(
+      ([projs, recs]) => {
+        if (!mounted) return;
+        setProjects(projs);
+        setReceipts(recs);
+        if (projs.length > 0 && !activeProjectId) {
+          setActiveProjectId(projs[0].id);
+        }
       }
-    });
-  }, [user]);
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [user?.id]);
 
-  const activeAlertsCount = alerts.length;
+  const handleLoginSuccess = (loggedUser) => {
+    setUser(loggedUser);
+    setActiveScreen('dashboard');
+  };
 
-  function handleOpenModal(title, desc) {
-    setModal({ open: true, title, desc });
-  }
-
-  function handleCloseModal() {
-    setModal((prev) => ({ ...prev, open: false }));
-  }
-
-  function handleLogout() {
+  const handleLogout = () => {
     clearCachedUser();
     setUser(null);
-    setActiveScreen('dashboard');
-  }
+    setProjects([]);
+    setReceipts([]);
+    setActiveScreen('login');
+  };
 
-  function handleSelectProjectAndOpenReceipts(projectId) {
-    setSelectedProjectId(projectId);
-    const matchingReceipt = receipts.find((r) => r.projectId === projectId);
-    if (matchingReceipt) {
-      setSelectedReceiptId(matchingReceipt.id);
-    }
-    setActiveScreen('recibo');
-  }
+  const openModal = (title, body) => {
+    setModal({ open: true, title, body });
+  };
 
-  function handleOpenAssistenteWithContext(preset) {
-    setAssistentePreset({ ...preset, timestamp: Date.now() });
-    setActiveScreen('assistente');
-  }
+  const closeModal = () => {
+    setModal({ open: false, title: '', body: '' });
+  };
 
-  function handleUpdateReceiptStatus(receiptId, nextStatus) {
-    setReceipts((prev) =>
-      prev.map((r) =>
-        r.id === receiptId
-          ? {
-              ...r,
-              status: nextStatus,
-              alertBanner:
-                nextStatus === 'approved'
-                  ? null
-                  : 'Recibo reportado para revisão forense detalhada.',
-              paymentBadge: nextStatus === 'approved' ? 'APROVADO ✓' : 'REPORTADO ⚠',
-              paymentBadgeType: nextStatus === 'approved' ? 'green' : 'orange',
-            }
-          : r
-      )
-    );
-  }
-
-  function handleChangeReceiptProject(receiptId, newProjectId) {
-    const targetProj = projects.find((p) => p.id === newProjectId);
-    if (!targetProj) return;
-    setReceipts((prev) =>
-      prev.map((r) =>
-        r.id === receiptId
-          ? {
-              ...r,
-              projectId: targetProj.id,
-              projectTitle: targetProj.title,
-              clientName: targetProj.client_name || 'Cliente',
-            }
-          : r
-      )
-    );
-    setSelectedProjectId(targetProj.id);
-  }
-
-  function handleResolveAlert(alertId, mode) {
-    const target = alerts.find((a) => a.id === alertId);
-    if (target && mode === 'save') {
-      setSavedSavings((prev) => prev + Number(target.amount || 0));
-    }
-    setAlerts((prev) => prev.filter((a) => a.id !== alertId));
-  }
+  const showBottomNav = activeScreen !== 'login';
 
   return (
     <div className="mobile-container">
-      {!user ? (
-        <SplashLoginScreen
-          onLoginSuccess={(loggedUser) => {
-            setUser(loggedUser);
-            setActiveScreen('dashboard');
-          }}
-        />
-      ) : (
-        <>
-          {activeScreen === 'dashboard' && (
-            <DashboardScreen
-              user={user}
-              projects={projects}
-              onProjectCreated={(newProj) => setProjects((prev) => [newProj, ...prev])}
-              onSelectProject={handleSelectProjectAndOpenReceipts}
-              activeAlertsCount={activeAlertsCount}
-              savedSavings={savedSavings}
-              onNavigate={setActiveScreen}
-              onOpenModal={handleOpenModal}
-            />
-          )}
-          {activeScreen === 'recibo' && (
-            <ReciboScreen
-              user={user}
-              projects={projects}
-              receipts={receipts}
-              selectedReceiptId={selectedReceiptId}
-              onSelectReceipt={setSelectedReceiptId}
-              onUpdateReceiptStatus={handleUpdateReceiptStatus}
-              onChangeReceiptProject={handleChangeReceiptProject}
-              onOpenAssistente={handleOpenAssistenteWithContext}
-              activeAlertsCount={activeAlertsCount}
-              onNavigate={setActiveScreen}
-              onOpenModal={handleOpenModal}
-            />
-          )}
-          {activeScreen === 'auditar' && (
-            <AuditarScreen
-              alerts={alerts}
-              savedSavings={savedSavings}
-              auditRules={auditRules}
-              onUpdateRules={setAuditRules}
-              onResolveAlert={handleResolveAlert}
-              onOpenAssistente={handleOpenAssistenteWithContext}
-              onNavigate={setActiveScreen}
-              onOpenModal={handleOpenModal}
-            />
-          )}
-          {activeScreen === 'assistente' && (
-            <AssistenteScreen
-              user={user}
-              projects={projects}
-              selectedProjectId={selectedProjectId}
-              onSelectProject={setSelectedProjectId}
-              preset={assistentePreset}
-              activeAlertsCount={activeAlertsCount}
-              onNavigate={setActiveScreen}
-              onOpenModal={handleOpenModal}
-            />
-          )}
-          {activeScreen === 'conquistas' && (
-            <ConquistasScreen
-              user={user}
-              savedSavings={savedSavings}
-              activeAlertsCount={activeAlertsCount}
-              onNavigate={setActiveScreen}
-              onOpenModal={handleOpenModal}
-            />
-          )}
-          {activeScreen === 'perfil' && (
-            <PerfilScreen
-              user={user}
-              auditRules={auditRules}
-              onUpdateRules={setAuditRules}
-              onUserUpdated={setUser}
-              activeAlertsCount={activeAlertsCount}
-              onNavigate={setActiveScreen}
-              onLogout={handleLogout}
-            />
-          )}
-        </>
+      {activeScreen === 'login' && (
+        <SplashLoginScreen onLoginSuccess={handleLoginSuccess} />
       )}
 
-      {/* Modal Interativo Global */}
-      <div className={`modal-overlay ${modal.open ? 'active' : ''}`}>
-        <div className="modal-content">
+      {activeScreen === 'dashboard' && (
+        <DashboardScreen
+          user={user}
+          projects={projects}
+          receipts={receipts}
+          activeProjectId={activeProjectId}
+          onSelectProject={setActiveProjectId}
+          onProjectCreated={(newProj) => {
+            setProjects((prev) => [newProj, ...prev]);
+            setActiveProjectId(newProj.id);
+          }}
+          onNavigate={setActiveScreen}
+          onOpenModal={openModal}
+        />
+      )}
+
+      {activeScreen === 'recibo' && (
+        <ReciboScreen
+          user={user}
+          activeProjectId={activeProjectId}
+          receipts={receipts}
+          onReceiptCreated={(newRec) => setReceipts((prev) => [newRec, ...prev])}
+          onNavigate={setActiveScreen}
+          onOpenModal={openModal}
+        />
+      )}
+
+      {activeScreen === 'auditar' && (
+        <AuditarScreen onNavigate={setActiveScreen} onOpenModal={openModal} />
+      )}
+
+      {activeScreen === 'assistente' && (
+        <AssistenteScreen
+          user={user}
+          projects={projects}
+          activeProjectId={activeProjectId}
+          onNavigate={setActiveScreen}
+          onOpenModal={openModal}
+        />
+      )}
+
+      {activeScreen === 'conquistas' && (
+        <ConquistasScreen
+          user={user}
+          onNavigate={setActiveScreen}
+          onOpenModal={openModal}
+        />
+      )}
+
+      {activeScreen === 'perfil' && (
+        <PerfilScreen
+          user={user}
+          onUserUpdated={setUser}
+          onNavigate={setActiveScreen}
+          onLogout={handleLogout}
+        />
+      )}
+
+      {showBottomNav && (
+        <BottomNav
+          activeScreen={activeScreen}
+          onNavigate={setActiveScreen}
+          alertCount={3}
+        />
+      )}
+
+      <div
+        className={`modal-overlay ${modal.open ? 'active' : ''}`}
+        onClick={closeModal}
+      >
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
           <div className="modal-icon">
-            <i className="fas fa-robot"></i>
+            <i className="fa-solid fa-shield-halved"></i>
           </div>
           <h2>{modal.title}</h2>
-          <p>{modal.desc}</p>
-          <button type="button" className="btn-close" onClick={handleCloseModal}>
-            Entendi
+          <p>{modal.body}</p>
+          <button type="button" className="btn-close" onClick={closeModal}>
+            Entendido
           </button>
         </div>
       </div>

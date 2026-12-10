@@ -1,14 +1,13 @@
-import { getSql, ensureSchema } from './_db.js';
+import { neon } from '@neondatabase/serverless';
 
 export default async function handler(req, res) {
-  const sql = getSql();
-  if (!sql) {
+  if (!process.env.DATABASE_URL) {
     return res.status(500).json({ error: 'DATABASE_URL não configurada.' });
   }
 
-  try {
-    await ensureSchema(sql);
+  const sql = neon(process.env.DATABASE_URL);
 
+  try {
     if (req.method === 'GET') {
       const { user_id, project_id } = req.query;
       if (!user_id) return res.status(400).json({ error: 'user_id obrigatório.' });
@@ -29,7 +28,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const { user_id, project_id, supplier_cnpj, amount, audit_status, file_hash, file_url } = req.body || {};
-      if (!user_id || amount === undefined) {
+      if (!user_id || !amount) {
         return res.status(400).json({ error: 'user_id e amount são obrigatórios.' });
       }
 
@@ -37,7 +36,7 @@ export default async function handler(req, res) {
         INSERT INTO receipts (user_id, project_id, supplier_cnpj, amount, audit_status, file_hash, file_url)
         VALUES (
           ${user_id}::uuid,
-          NULLIF(${project_id || ''}, '')::uuid,
+          ${project_id ? project_id : null}::uuid,
           ${supplier_cnpj || null},
           ${Number(amount)},
           ${audit_status || 'pending'},
